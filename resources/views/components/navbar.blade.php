@@ -158,7 +158,7 @@
                             ['label' => 'Pushover', 'brandIcon' => 'pushover', 'href' => route('notifications.pushover'), 'active' => request()->is('notifications/pushover')],
                             ['label' => 'Ntfy', 'brandIcon' => 'ntfy-mono', 'href' => route('notifications.ntfy'), 'active' => request()->is('notifications/ntfy')],
                             ['label' => 'Gotify', 'brandIcon' => 'gotify', 'href' => route('notifications.gotify'), 'active' => request()->is('notifications/gotify')],
-                            ['label' => 'Firebase Cloud Messaging', 'brandIcon' => 'firebase', 'href' => route('notifications.fcm'), 'active' => request()->is('notifications/fcm')],
+                            ['label' => 'Firebase', 'brandIcon' => 'firebase', 'href' => route('notifications.fcm'), 'active' => request()->is('notifications/fcm')],
                             ['label' => 'Webhook', 'icon' => 'destinations', 'href' => route('notifications.webhook'), 'active' => request()->is('notifications/webhook')],
                         ]],
                         ['label' => 'Keys & Tokens', 'icon' => 'keys', 'children' => [
