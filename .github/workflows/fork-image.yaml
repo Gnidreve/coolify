@@ -1,12 +1,9 @@
 name: Fork image
 
 on:
+  push:
+    branches: [live/v4.7.12-fcm]
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Image tag to push to ghcr.io/gnidreve/coolify
-        type: string
-        default: 4.7.12-fcm.1
 
 permissions: {}
 
@@ -33,6 +30,7 @@ jobs:
             echo "epoch=$(git log -1 --format=%ct)"
             echo "created=$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y-%m-%dT%H:%M:%SZ)"
             echo "sha=$(git rev-parse HEAD)"
+            echo "short=$(git rev-parse --short=7 HEAD)"
           } >> "$GITHUB_OUTPUT"
 
       - name: Log in to ghcr.io
@@ -53,7 +51,9 @@ jobs:
           file: docker/production/Dockerfile
           platforms: linux/amd64
           push: true
-          tags: ghcr.io/gnidreve/coolify:${{ inputs.tag }}
+          tags: |
+            ghcr.io/gnidreve/coolify:${{ steps.args.outputs.coolify }}-fcm
+            ghcr.io/gnidreve/coolify:${{ steps.args.outputs.coolify }}-fcm-${{ steps.args.outputs.short }}
           build-args: |
             COOLIFY_VERSION=${{ steps.args.outputs.coolify }}
             SOURCE_DATE_EPOCH=${{ steps.args.outputs.epoch }}
