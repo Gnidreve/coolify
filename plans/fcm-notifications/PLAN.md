@@ -1,6 +1,6 @@
 # Versuchsprotokoll: Firebase Cloud Messaging (FCM) als Notification-Channel in Coolify
 
-> **Status:** Planung abgeschlossen, Umsetzung offen
+> **Status:** Phasen 1–3 abgeschlossen, Phase 5 bis auf den Image-Build erledigt
 > **Planungsstand:** 2026-12-18, `coollabsio/coolify` `main` = `333a1c2` (v4.7.12), `next` = `fae5dc574`
 > **Ausführender:** ein späterer Agent. Dieses Dokument ist seine Arbeitsanweisung.
 > **Mensch im Loop:** der Besitzer des Forks `Gnidreve/coolify`, im Folgenden **Owner**. Er betreibt eine Live-Instanz.
@@ -349,6 +349,13 @@ vendor/bin/pint --dirty --format agent
    Dann `bash /data/coolify/source/upgrade.sh 4.7.12` (Mensch, auf dem Server). Die genaue Aufrufsignatur steht in `scripts/upgrade.sh` und muss vorher geprüft werden.
 8. Verifizieren: Container läuft das neue Image (`docker inspect coolify --format '{{.Config.Image}}'`), Migration gelaufen, Horizon läuft, Notifications → Firebase Cloud Messaging sichtbar, Test-Notification kommt an.
 9. **Beobachtungszeitraum 14 Tage** (H4), Protokoll nach Abschnitt 8.
+
+> **Stand 2026-12-18 (Session 1, Phase 5):**
+> - `live/v4.7.12-fcm` (Commits `aa54ea1` bis `32c150e`, gepusht) enthält alle fünf Feature-Commits. Migration, Job, Channel, DTO, Rule, Modell, Livewire-Komponente und View sind byte-identisch mit `feat/…`.
+> - Angepasst: kein Gotify/ntfy-Kontext; die drei Notifications, die es nur auf `next` gibt, fehlen; das Event „Server auto update“ zeigt die Event-Liste von 4.7.12 ohnehin nicht an (die Spalte existiert, damit die Migration identisch bleibt).
+> - Unterwegs gefunden und auf `feat/…` behoben (`7684e5a`): FCM nutzte im Image-Scan das ntfy-Limit. Bei Multibyte-Namen ist dadurch „And N more.“ abgeschnitten worden. FCM hat jetzt ein eigenes Limit, mit Test und Mutationsprobe.
+> - Tests auf dem Backport: 1319 grün (FCM-Channel, Authz, API, MCP, Buttons, Zustellfehler, Image-Scan, Volume-Backup, Delete-Team, globale Suche, native Dialoge). Pint grün.
+> - **Offen:** Image-Build. Hier nicht möglich (Docker Hub 429 für `serversideup/php` und `node`). Vorschlag: ein Workflow nur auf `live/…` im Fork, der nach GHCR pusht. Braucht die Freigabe des Owners.
 
 **Gate 5:** 14 Tage ohne verlorenes Event, ohne fälschliche Deaktivierung, ohne Regression in anderen Channels.
 
