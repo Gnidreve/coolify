@@ -159,7 +159,6 @@ it('reverts a notification event toggle to the saved value when saving fails', f
     'discord' => [Discord::class, 'discordWebhookUrl', 'deploymentSuccessDiscordNotifications', 'discordNotificationSettings', 'deployment_success_discord_notifications'],
     'slack' => [Slack::class, 'slackWebhookUrl', 'deploymentSuccessSlackNotifications', 'slackNotificationSettings', 'deployment_success_slack_notifications'],
     'fcm' => [Fcm::class, 'fcmTarget', 'deploymentSuccessFcmNotifications', 'fcmNotificationSettings', 'deployment_success_fcm_notifications', 'not a topic'],
-    'fcm' => [Fcm::class, 'fcm'],
 ]);
 
 it('reverts the discord mention setting to the saved value when saving fails', function () {
