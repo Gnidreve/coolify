@@ -29,7 +29,7 @@ REST-API + MCP; Secret write-only im UI (falls D3 so entschieden, mit einem Halb
 
 ## Issues
 
-- Discussion: [[#NNNN]]
+- Discussion: #12973
 - Docs: coollabsio/coolify-docs#[[NNN]]
 
 ## Category

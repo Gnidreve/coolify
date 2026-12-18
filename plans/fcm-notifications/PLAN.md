@@ -240,6 +240,8 @@ Jede Phase endet mit einem **Gate**. Ohne erfülltes Gate geht es nicht weiter.
 
 **Gate 0:** Discussion existiert, kein Duplikat, kein explizites Nein eines Maintainers.
 
+> **Stand 2026-12-18:** Discussion eröffnet: https://github.com/coollabsio/coolify/discussions/12973. Der Owner hat vorher Issues, PRs und Discussions nach `fcm`, `firebase`, `push` und `notification` durchsucht: kein Duplikat. Warten auf Maintainer-Reaktion bis etwa 2026-12-25, Phase 1–4 laufen parallel.
+
 ### Phase 1: Vorbereitung (Agent)
 
 1. `git fetch --deepen=400 origin next` (Upstream-`next` muss im Fork aktuell sein, sonst erst den Fork syncen).

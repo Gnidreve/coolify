@@ -25,7 +25,7 @@ The recently merged ntfy and Gotify channels are pretty similar, so I followed t
 
 ## Issues
 
-- Discussion: #00000
+- Discussion: #12973
 - Docs: coollabsio/coolify-docs#000
 
 ## Category

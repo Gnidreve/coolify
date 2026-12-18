@@ -19,7 +19,7 @@
 ## Related
 
 - Code: coollabsio/coolify#[[NNNN]]
-- Discussion: coollabsio/coolify#[[NNNN]] (Discussion)
+- Discussion: https://github.com/coollabsio/coolify/discussions/12973
 
 ## Notes
 
