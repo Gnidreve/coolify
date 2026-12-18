@@ -779,7 +779,7 @@ class GlobalSearch extends Component
                 'type' => 'navigation',
                 'description' => 'Configure email, Discord, Telegram notifications',
                 'link' => route('notifications.email'),
-                'search_text' => 'notifications alerts email discord telegram slack pushover',
+                'search_text' => 'notifications alerts email discord telegram slack pushover fcm firebase',
             ],
             [
                 'name' => 'Analytics',
@@ -892,6 +892,13 @@ class GlobalSearch extends Component
                 'description' => 'Configure Pushover notifications',
                 'link' => route('notifications.pushover'),
                 'search_text' => 'notifications alerts pushover',
+            ],
+            [
+                'name' => 'Firebase Cloud Messaging Notifications',
+                'type' => 'navigation',
+                'description' => 'Configure Firebase Cloud Messaging notifications',
+                'link' => route('notifications.fcm'),
+                'search_text' => 'notifications alerts fcm firebase cloud messaging push',
             ],
             [
                 'name' => 'Webhook Notifications',

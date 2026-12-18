@@ -2,6 +2,7 @@
 
 use App\Models\DiscordNotificationSettings;
 use App\Models\EmailNotificationSettings;
+use App\Models\FcmNotificationSettings;
 use App\Models\InstanceSettings;
 use App\Models\PushoverNotificationSettings;
 use App\Models\SlackNotificationSettings;
@@ -85,6 +86,7 @@ describe('GET /api/v1/notifications/*', function () {
         'slack',
         'telegram',
         'pushover',
+        'fcm',
         'webhook',
     ]);
 
@@ -311,6 +313,18 @@ describe('PATCH /api/v1/notifications/*', function () {
             PushoverNotificationSettings::class,
             'pushover_enabled',
         ],
+        'fcm' => [
+            'fcm',
+            [
+                'fcm_enabled' => true,
+                'fcm_service_account' => fcmServiceAccount(),
+                'fcm_target_type' => 'token',
+                'fcm_target' => 'dGVzdC1kZXZpY2U:APA91b-test_token',
+                'deployment_failure_fcm_notifications' => true,
+            ],
+            FcmNotificationSettings::class,
+            'fcm_enabled',
+        ],
         'webhook' => [
             'webhook',
             [
@@ -321,6 +335,52 @@ describe('PATCH /api/v1/notifications/*', function () {
             WebhookNotificationSettings::class,
             'webhook_enabled',
         ],
+    ]);
+
+    test('never returns the fcm service account key, also with read:sensitive', function () {
+        $this->team->fcmNotificationSettings->update([
+            'fcm_enabled' => true,
+            'fcm_service_account' => fcmServiceAccount(['private_key_id' => 'fcm-hidden-key-id']),
+            'fcm_target' => 'visible-topic',
+        ]);
+
+        $sensitiveToken = $this->user->createToken('read-sensitive-token', ['read', 'read:sensitive'])->plainTextToken;
+
+        $response = $this->withHeaders(authHeaders($sensitiveToken))
+            ->getJson('/api/v1/notifications/fcm');
+
+        $response->assertSuccessful()
+            ->assertJsonPath('fcm_target', 'visible-topic')
+            ->assertJsonMissingPath('fcm_service_account');
+        expect($response->getContent())->not->toContain('fcm-hidden-key-id')
+            ->not->toContain('PRIVATE KEY');
+    });
+
+    test('keeps the stored fcm service account key when only the target changes', function () {
+        $key = fcmServiceAccount();
+        $this->team->fcmNotificationSettings->update(['fcm_service_account' => $key, 'fcm_target' => 'old-topic']);
+
+        $this->withHeaders(authHeaders($this->bearerToken))
+            ->patchJson('/api/v1/notifications/fcm', ['fcm_target_type' => 'token', 'fcm_target' => 'device:token-1'])
+            ->assertOk()
+            ->assertJsonMissingPath('fcm_service_account');
+
+        $settings = $this->team->fcmNotificationSettings->fresh();
+        expect($settings->fcm_service_account)->toBe($key)
+            ->and($settings->fcm_target_type)->toBe('token')
+            ->and($settings->fcm_target)->toBe('device:token-1');
+    });
+
+    test('rejects invalid fcm settings with 422', function (array $payload, string $field) {
+        $this->withHeaders(authHeaders($this->bearerToken))
+            ->patchJson('/api/v1/notifications/fcm', $payload)
+            ->assertStatus(422)
+            ->assertJsonValidationErrors($field);
+    })->with([
+        'key that is not a service account' => [['fcm_service_account' => '{"type":"authorized_user"}'], 'fcm_service_account'],
+        'unknown target type' => [['fcm_target_type' => 'condition'], 'fcm_target_type'],
+        'target with a slash' => [['fcm_target' => 'alerts/other'], 'fcm_target'],
+        'target with a newline' => [['fcm_target' => "alerts\nX-Injected: 1"], 'fcm_target'],
     ]);
 
     test('rejects unknown fields with 422', function () {

@@ -2,6 +2,7 @@
 
 use App\Livewire\Notifications\Discord;
 use App\Livewire\Notifications\Email;
+use App\Livewire\Notifications\Fcm;
 use App\Livewire\Notifications\Pushover;
 use App\Livewire\Notifications\Slack;
 use App\Livewire\Notifications\Telegram;
@@ -90,6 +91,7 @@ it('keeps notification providers disabled when enable validation fails', functio
     'slack' => [Slack::class, 'toggleSlackEnabled', 'slackEnabled', 'slackWebhookUrl', 'slackNotificationSettings', 'slack_enabled'],
     'telegram' => [Telegram::class, 'toggleTelegramEnabled', 'telegramEnabled', 'telegramToken', 'telegramNotificationSettings', 'telegram_enabled'],
     'pushover' => [Pushover::class, 'togglePushoverEnabled', 'pushoverEnabled', 'pushoverUserKey', 'pushoverNotificationSettings', 'pushover_enabled'],
+    'fcm' => [Fcm::class, 'toggleFcmEnabled', 'fcmEnabled', 'fcmTarget', 'fcmNotificationSettings', 'fcm_enabled'],
     'webhook' => [Webhook::class, 'toggleWebhookEnabled', 'webhookEnabled', 'webhookUrl', 'webhookNotificationSettings', 'webhook_enabled'],
 ]);
 
@@ -117,6 +119,7 @@ it('reverts a notification provider toggle to the saved value when enabling fail
     'slack' => [Slack::class, 'instantSaveSlackEnabled', 'slackEnabled', 'slackNotificationSettings', 'slack_enabled'],
     'telegram' => [Telegram::class, 'instantSaveTelegramEnabled', 'telegramEnabled', 'telegramNotificationSettings', 'telegram_enabled'],
     'pushover' => [Pushover::class, 'instantSavePushoverEnabled', 'pushoverEnabled', 'pushoverNotificationSettings', 'pushover_enabled'],
+    'fcm' => [Fcm::class, 'instantSaveFcmEnabled', 'fcmEnabled', 'fcmNotificationSettings', 'fcm_enabled'],
     'webhook' => [Webhook::class, 'instantSaveWebhookEnabled', 'webhookEnabled', 'webhookNotificationSettings', 'webhook_enabled'],
 ]);
 
@@ -138,15 +141,16 @@ it('reverts a notification provider toggle to the saved value when disabling fai
     'slack' => [Slack::class, 'instantSaveSlackEnabled', 'slackEnabled', 'slackWebhookUrl', 'slackNotificationSettings', ['slack_enabled' => true, 'slack_webhook_url' => 'https://hooks.slack.com/services/T/B/C']],
     'telegram' => [Telegram::class, 'instantSaveTelegramEnabled', 'telegramEnabled', 'telegramToken', 'telegramNotificationSettings', ['telegram_enabled' => true, 'telegram_token' => '123:abc', 'telegram_chat_id' => '42']],
     'pushover' => [Pushover::class, 'instantSavePushoverEnabled', 'pushoverEnabled', 'pushoverUserKey', 'pushoverNotificationSettings', ['pushover_enabled' => true, 'pushover_user_key' => 'user', 'pushover_api_token' => 'token']],
+    'fcm' => [Fcm::class, 'instantSaveFcmEnabled', 'fcmEnabled', 'fcmTarget', 'fcmNotificationSettings', ['fcm_enabled' => true, 'fcm_target' => 'coolify-alerts', 'fcm_service_account' => '{"type":"service_account"}']],
     'webhook' => [Webhook::class, 'instantSaveWebhookEnabled', 'webhookEnabled', 'webhookUrl', 'webhookNotificationSettings', ['webhook_enabled' => true, 'webhook_url' => 'https://hooks.example.com/coolify']],
 ]);
 
-it('reverts a notification event toggle to the saved value when saving fails', function (string $component, string $urlProperty, string $eventProperty, string $settingsRelation, string $eventColumn) {
+it('reverts a notification event toggle to the saved value when saving fails', function (string $component, string $urlProperty, string $eventProperty, string $settingsRelation, string $eventColumn, string $invalidValue = 'not-a-url') {
     [, $team] = actingAsEnableActionOwner();
     $saved = (bool) $team->{$settingsRelation}->{$eventColumn};
 
     Livewire::test($component)
-        ->set($urlProperty, 'not-a-url')
+        ->set($urlProperty, $invalidValue)
         ->call('toggleEvent', $eventProperty)
         ->assertSet($eventProperty, $saved);
 
@@ -154,6 +158,8 @@ it('reverts a notification event toggle to the saved value when saving fails', f
 })->with([
     'discord' => [Discord::class, 'discordWebhookUrl', 'deploymentSuccessDiscordNotifications', 'discordNotificationSettings', 'deployment_success_discord_notifications'],
     'slack' => [Slack::class, 'slackWebhookUrl', 'deploymentSuccessSlackNotifications', 'slackNotificationSettings', 'deployment_success_slack_notifications'],
+    'fcm' => [Fcm::class, 'fcmTarget', 'deploymentSuccessFcmNotifications', 'fcmNotificationSettings', 'deployment_success_fcm_notifications', 'not a topic'],
+    'fcm' => [Fcm::class, 'fcm'],
 ]);
 
 it('reverts the discord mention setting to the saved value when saving fails', function () {
@@ -190,6 +196,7 @@ it('saves cleared notification provider fields while the provider is disabled', 
     'slack' => [Slack::class, 'slackNotificationSettings', ['slack_webhook_url' => 'https://hooks.slack.com/services/T/B/C'], ['slackWebhookUrl']],
     'telegram' => [Telegram::class, 'telegramNotificationSettings', ['telegram_token' => '123:abc', 'telegram_chat_id' => '42'], ['telegramToken', 'telegramChatId']],
     'pushover' => [Pushover::class, 'pushoverNotificationSettings', ['pushover_user_key' => 'user', 'pushover_api_token' => 'token'], ['pushoverUserKey', 'pushoverApiToken']],
+    'fcm' => [Fcm::class, 'fcmNotificationSettings', ['fcm_target' => 'coolify-alerts'], ['fcmTarget']],
     'webhook' => [Webhook::class, 'webhookNotificationSettings', ['webhook_url' => 'https://hooks.example.com/coolify'], ['webhookUrl']],
 ]);
 
@@ -209,5 +216,6 @@ it('rejects cleared notification provider fields while the provider is enabled',
     'slack' => [Slack::class, 'slackNotificationSettings', ['slack_enabled' => true, 'slack_webhook_url' => 'https://hooks.slack.com/services/T/B/C'], 'slackWebhookUrl'],
     'telegram' => [Telegram::class, 'telegramNotificationSettings', ['telegram_enabled' => true, 'telegram_token' => '123:abc', 'telegram_chat_id' => '42'], 'telegramToken'],
     'pushover' => [Pushover::class, 'pushoverNotificationSettings', ['pushover_enabled' => true, 'pushover_user_key' => 'user', 'pushover_api_token' => 'token'], 'pushoverUserKey'],
+    'fcm' => [Fcm::class, 'fcmNotificationSettings', ['fcm_enabled' => true, 'fcm_target' => 'coolify-alerts', 'fcm_service_account' => '{"type":"service_account"}'], 'fcmTarget'],
     'webhook' => [Webhook::class, 'webhookNotificationSettings', ['webhook_enabled' => true, 'webhook_url' => 'https://hooks.example.com/coolify'], 'webhookUrl'],
 ]);

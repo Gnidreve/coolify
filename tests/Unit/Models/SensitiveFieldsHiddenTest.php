@@ -7,6 +7,7 @@ use App\Models\CloudProviderToken;
 use App\Models\DiscordNotificationSettings;
 use App\Models\EmailNotificationSettings;
 use App\Models\EnvironmentVariable;
+use App\Models\FcmNotificationSettings;
 use App\Models\InstanceSettings;
 use App\Models\LocalFileVolume;
 use App\Models\OauthSetting;
@@ -174,6 +175,12 @@ describe('Sensitive model fields are hidden by default', function () {
         $hidden = (new PushoverNotificationSettings)->getHidden();
 
         expect($hidden)->toContain('pushover_user_key', 'pushover_api_token');
+    });
+
+    test('FcmNotificationSettings hides the service account key and the target', function () {
+        $hidden = (new FcmNotificationSettings)->getHidden();
+
+        expect($hidden)->toContain('fcm_service_account', 'fcm_target');
     });
 
     test('TelegramNotificationSettings hides bot, chat, and thread identifiers', function () {

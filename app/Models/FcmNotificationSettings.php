@@ -12,6 +12,10 @@ class FcmNotificationSettings extends Model
 
     public $timestamps = false;
 
+    public const WRITE_ONLY_ATTRIBUTES = [
+        'fcm_service_account',
+    ];
+
     protected $fillable = [
         'team_id',
 

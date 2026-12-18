@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\DiscordNotificationSettings;
 use App\Models\EmailNotificationSettings;
+use App\Models\FcmNotificationSettings;
 use App\Models\PushoverNotificationSettings;
 use App\Models\SlackNotificationSettings;
 use App\Models\Team;
@@ -12,6 +13,7 @@ use App\Models\TelegramNotificationSettings;
 use App\Models\WebhookNotificationSettings;
 use App\Rules\SafeSmtpHost;
 use App\Rules\SafeWebhookUrl;
+use App\Rules\ValidFcmServiceAccount;
 use App\Rules\ValidHostname;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -174,6 +176,32 @@ class NotificationsController extends Controller
                     'server_patch_pushover_notifications' => 'sometimes|boolean',
                     'traefik_outdated_pushover_notifications' => 'sometimes|boolean',
                     'image_vulnerabilities_pushover_notifications' => 'sometimes|boolean',
+                ],
+            ],
+            'fcm' => [
+                'model' => FcmNotificationSettings::class,
+                'rules' => [
+                    'fcm_enabled' => 'sometimes|boolean',
+                    'fcm_service_account' => ['sometimes', 'nullable', 'string', new ValidFcmServiceAccount],
+                    'fcm_target_type' => 'sometimes|string|in:topic,token',
+                    'fcm_target' => ['sometimes', 'nullable', 'string', 'max:4096', 'regex:/^[A-Za-z0-9\-_.~%:]+$/'],
+                    'deployment_success_fcm_notifications' => 'sometimes|boolean',
+                    'deployment_failure_fcm_notifications' => 'sometimes|boolean',
+                    'status_change_fcm_notifications' => 'sometimes|boolean',
+                    'restart_limit_reached_fcm_notifications' => 'sometimes|boolean',
+                    'backup_success_fcm_notifications' => 'sometimes|boolean',
+                    'backup_failure_fcm_notifications' => 'sometimes|boolean',
+                    'scheduled_task_success_fcm_notifications' => 'sometimes|boolean',
+                    'scheduled_task_failure_fcm_notifications' => 'sometimes|boolean',
+                    'docker_cleanup_success_fcm_notifications' => 'sometimes|boolean',
+                    'docker_cleanup_failure_fcm_notifications' => 'sometimes|boolean',
+                    'server_disk_usage_fcm_notifications' => 'sometimes|boolean',
+                    'server_reachable_fcm_notifications' => 'sometimes|boolean',
+                    'server_unreachable_fcm_notifications' => 'sometimes|boolean',
+                    'server_patch_fcm_notifications' => 'sometimes|boolean',
+                    'server_auto_update_fcm_notifications' => 'sometimes|boolean',
+                    'traefik_outdated_fcm_notifications' => 'sometimes|boolean',
+                    'image_vulnerabilities_fcm_notifications' => 'sometimes|boolean',
                 ],
             ],
             'webhook' => [
@@ -490,6 +518,44 @@ class NotificationsController extends Controller
     public function update_pushover(Request $request): JsonResponse
     {
         return $this->updateChannel($request, 'pushover');
+    }
+
+    #[OA\Get(
+        summary: 'Get Firebase Cloud Messaging notification settings',
+        description: 'Get the current team Firebase Cloud Messaging notification settings. The target is only returned when the token has `read:sensitive` (or `root`) and the user is a team admin/owner. The service account key is never returned.',
+        path: '/notifications/fcm',
+        operationId: 'get-current-team-fcm-notifications',
+        security: [['bearerAuth' => []]],
+        tags: ['Notifications'],
+        responses: [
+            new OA\Response(response: 200, description: 'Firebase Cloud Messaging notification settings.'),
+            new OA\Response(response: 401, ref: '#/components/responses/401'),
+            new OA\Response(response: 400, ref: '#/components/responses/400'),
+        ]
+    )]
+    public function fcm(Request $request): JsonResponse
+    {
+        return $this->showChannel('fcm');
+    }
+
+    #[OA\Patch(
+        summary: 'Update Firebase Cloud Messaging notification settings',
+        description: 'Update the current team Firebase Cloud Messaging notification settings. `fcm_service_account` is the JSON key file of a service account; a request without it keeps the stored key.',
+        path: '/notifications/fcm',
+        operationId: 'update-current-team-fcm-notifications',
+        security: [['bearerAuth' => []]],
+        tags: ['Notifications'],
+        responses: [
+            new OA\Response(response: 200, description: 'Updated Firebase Cloud Messaging notification settings.'),
+            new OA\Response(response: 401, ref: '#/components/responses/401'),
+            new OA\Response(response: 400, ref: '#/components/responses/400'),
+            new OA\Response(response: 403, description: 'Forbidden.'),
+            new OA\Response(response: 422, ref: '#/components/responses/422'),
+        ]
+    )]
+    public function update_fcm(Request $request): JsonResponse
+    {
+        return $this->updateChannel($request, 'fcm');
     }
 
     #[OA\Get(
