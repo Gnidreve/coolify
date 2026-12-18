@@ -83,6 +83,17 @@ Ab hier läuft der **Beobachtungszeitraum** von 14 Tagen (PLAN.md, Phase 5, Gate
 2. Den neuen festen Tag in die Override-Datei eintragen.
 3. Schritt 2 (Backup) wiederholen, dann Schritt 4 und 5.
 
+### 6a. Schnell-Update mit wanderndem Tag (vom Owner so gewählt)
+
+Die Override-Datei zeigt auf `ghcr.io/gnidreve/coolify:4.7.12-fcm`. Jeder Build verschiebt diesen Tag. **`docker restart` holt kein neues Image**, nötig sind `pull` und `up`. Aus dem Coolify-Web-Terminal heraus muss das mit `nohup` laufen, weil das Terminal beim Neustart von `coolify` abbricht:
+
+```bash
+cd /data/coolify/source
+nohup sh -c 'F="--env-file .env -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.custom.yml"; docker compose $F pull coolify && docker compose $F up -d --no-deps coolify' > /root/fcm-redeploy.log 2>&1 &
+```
+
+Nachteil: Es gibt keinen festen Stand mehr, auf den man zurückgehen kann. Der feste Tag `…-fcm-<sha7>` jedes Builds bleibt aber in GHCR erhalten und lässt sich bei Bedarf wieder eintragen.
+
 ## 7. Zurück zum offiziellen Image (Rollback)
 
 ```bash
