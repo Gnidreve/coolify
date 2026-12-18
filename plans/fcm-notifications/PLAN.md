@@ -286,6 +286,7 @@ Neue Tests in `tests/Unit/Notifications/Channels/FcmChannelTest.php` (Muster Got
 | 4 KB | sehr lange Nachricht → serialisierte Nachricht < 4096 Bytes |
 | Validierung | ungültiges JSON, falscher `type`, fehlende Felder, kaputter Key → 422 (API) bzw. Validierungsfehler (Livewire) |
 | API | `GET`/`PATCH /api/v1/notifications/fcm`: 401 ohne Token, 403 ohne Ability, Secret **nie** in der Response, Team-Isolation |
+| API Teil-Update | `PATCH` nur mit `fcm_target` (z. B. ein neuer Device-Token) behält den gespeicherten Service-Account-Key. Ein Client kann so seinen Token per API hinterlegen, ohne den Key zu kennen. |
 | Livewire | Speichern persistiert, Member ohne `update` bekommt 403, Test-Button throttled |
 | AuthZ-Matrix | neue Zeilen in `tests/Fixtures/authz/matrix.yaml` |
 
