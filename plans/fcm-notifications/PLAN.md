@@ -356,6 +356,8 @@ vendor/bin/pint --dirty --format agent
 > - Unterwegs gefunden und auf `feat/…` behoben (`7684e5a`): FCM nutzte im Image-Scan das ntfy-Limit. Bei Multibyte-Namen ist dadurch „And N more.“ abgeschnitten worden. FCM hat jetzt ein eigenes Limit, mit Test und Mutationsprobe.
 > - Tests auf dem Backport: 1319 grün (FCM-Channel, Authz, API, MCP, Buttons, Zustellfehler, Image-Scan, Volume-Backup, Delete-Team, globale Suche, native Dialoge). Pint grün.
 > - Image-Build: hier nicht möglich (Docker Hub 429). Stattdessen der Workflow `.github/workflows/fork-image.yaml` nur auf `live/…` (vom Owner freigegeben). Er läuft bei jedem Push auf den Branch und pusht `ghcr.io/gnidreve/coolify:<version>-fcm` (wandert mit) und `…:<version>-fcm-<sha7>` (fest). In der Compose-Datei immer den festen Tag eintragen.
+> - Erster Build: Run 50394464927, erfolgreich (2026-12-18). Image `ghcr.io/gnidreve/coolify:4.7.12-fcm-e28243d`, ohne Login abrufbar. Manifest geprüft: amd64, 68 Layer wie das offizielle 4.7.12. Den Inhalt konnte ich hier nicht prüfen, weil der Blob-Host gesperrt ist. Das prüft der Owner beim Deploy (Runbook Schritt 5).
+> - Server-Schritte: [`RUNBOOK_LIVE.md`](RUNBOOK_LIVE.md).
 
 **Gate 5:** 14 Tage ohne verlorenes Event, ohne fälschliche Deaktivierung, ohne Regression in anderen Channels.
 
