@@ -10,6 +10,9 @@ class FcmChannel
     public function send(SendsFcm $notifiable, Notification $notification): void
     {
         $message = $notification->toFcm();
+        if (method_exists($notification, 'toWebhook')) {
+            $message->data = $notification->toWebhook();
+        }
         $fcmSettings = $notifiable->fcmNotificationSettings;
 
         if (! $fcmSettings || ! $fcmSettings->isEnabled() || ! $fcmSettings->fcm_service_account || ! $fcmSettings->fcm_target) {
