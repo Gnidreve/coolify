@@ -339,6 +339,7 @@ vendor/bin/pint --dirty --format agent
 1. `feat/fcm-notifications` auf aktuelles `next` bringen (Merge oder Rebase, nicht force-pushen ohne Absprache), Gate 3 wiederholen.
 2. **Docs-PR zuerst** vorbereiten (Gerüst [`PR_DOCS.md`](PR_DOCS.md)):
    - neu: `content/docs/core/notifications/channels/fcm.mdx` (Aufbau wie `pushover.mdx`: Firebase-Projekt und Service-Account mit Minimalrolle anlegen → Coolify konfigurieren → Topic vs Token → Troubleshooting)
+   - Abschnitt „Receiving app“ auf der Seite: Die empfangende App muss mit demselben Firebase-Projekt verbunden sein (bei der Kompilierung oder zur Laufzeit). Für iOS muss im Projekt der APNs-Key des Apple-Teams hinterlegt sein, das die App signiert. Web Push braucht den VAPID-Key des Projekts. Der Service-Account-Key gehört nie in die App.
    - `content/docs/core/notifications/channels/meta.json`: `"fcm"` eintragen
    - `content/docs/core/notifications/overview.mdx`: `description`-Frontmatter + Zeile in „Choose a channel“
    - `content/docs/core/notifications/events.mdx`: Channel-Aufzählung im ersten Absatz
