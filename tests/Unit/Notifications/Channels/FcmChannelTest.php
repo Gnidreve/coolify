@@ -166,7 +166,7 @@ it('lets the queue retry rate limits and server errors', function (int $sendStat
     'token endpoint unavailable' => [200, 503],
 ]);
 
-it('opens the first button on click and adds the buttons as text lines', function () {
+it('opens the first button on click and sends the buttons as data, not as text', function () {
     config(['app.url' => 'https://coolify.example.com']);
 
     $message = (new FcmMessage('Title', 'Body', buttons: [
@@ -175,9 +175,43 @@ it('opens the first button on click and adds the buttons as text lines', functio
         ['text' => 'Docs', 'url' => 'https://coolify.io/docs'],
     ], level: 'warning'))->toPayload('topic', 'alerts')['message'];
 
-    expect($message['notification']['body'])->toBe("Body\n\nLogs: https://coolify.example.com/project/1\n\nDocs: https://coolify.io/docs")
-        ->and($message['data'])->toBe(['level' => 'warning', 'url' => 'https://coolify.example.com/project/1'])
+    expect($message['notification']['body'])->toBe('Body')
+        ->and($message['data'])->toBe([
+            'level' => 'warning',
+            'url' => 'https://coolify.example.com/project/1',
+            'buttons' => '[{"text":"Logs","url":"https://coolify.example.com/project/1"},{"text":"Docs","url":"https://coolify.io/docs"}]',
+        ])
         ->and($message['webpush'])->toBe(['fcm_options' => ['link' => 'https://coolify.example.com/project/1']]);
+});
+
+it('sends the webhook payload of the notification as data', function () {
+    (new FcmChannel)->send($this->team, new Test);
+
+    Queue::assertPushed(SendMessageToFcmJob::class, function (SendMessageToFcmJob $job) {
+        $data = $job->message->toPayload('topic', 'alerts')['message']['data'];
+
+        return $data['event'] === 'test'
+            && json_decode($data['payload'], true) === (new Test)->toWebhook();
+    });
+});
+
+it('leaves out the payload, then the buttons, when the message would pass the fcm size limit', function (int $payloadBytes, array $expectedKeys) {
+    $message = (new FcmMessage('Title', str_repeat('b', 1000), buttons: [
+        ['text' => 'Logs', 'url' => 'https://coolify.example.com/'.str_repeat('a', 200)],
+    ], data: ['event' => 'deployment_success', 'output' => str_repeat('p', $payloadBytes)]))->toPayload('token', 'device:token-1')['message'];
+
+    expect(array_keys($message['data']))->toBe($expectedKeys)
+        ->and(strlen(json_encode(array_diff_key($message, ['token' => true]), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)))->toBeLessThanOrEqual(4096);
+})->with([
+    'everything fits' => [100, ['level', 'event', 'url', 'buttons', 'payload']],
+    'payload too large' => [2500, ['level', 'event', 'url', 'buttons']],
+]);
+
+it('leaves out the buttons too when the payload alone does not make the message fit', function () {
+    $message = (new FcmMessage('Title', str_repeat('b', 2048), buttons: array_fill(0, 3, ['text' => 'Logs', 'url' => 'https://coolify.example.com/'.str_repeat('a', 500)])))->toPayload('topic', 'alerts')['message'];
+
+    expect(array_keys($message['data']))->toBe(['level', 'url'])
+        ->and(strlen(json_encode(array_diff_key($message, ['topic' => true]), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)))->toBeLessThanOrEqual(4096);
 });
 
 it('sets no web push link when the instance is not served over https', function () {

@@ -1108,7 +1108,7 @@ describe('content', function () {
         $fcm = $digest->toFcm()->toPayload('topic', 'alerts')['message']['notification']['body'];
 
         expect(strlen($fcm))->toBeLessThanOrEqual(2048)
-            ->and($fcm)->toMatch('/\nAnd \d+ more\.\n/');
+            ->and($fcm)->toMatch('/\nAnd \d+ more\.$/');
     });
 
     it('fits the alert in the channel limits and keeps only values', function () {
