@@ -1,0 +1,61 @@
+name: Fork image
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Image tag to push to ghcr.io/gnidreve/coolify
+        type: string
+        default: 4.7.12-fcm.1
+
+permissions: {}
+
+jobs:
+  image:
+    name: Build and push the fork image (linux/amd64)
+    if: github.repository == 'Gnidreve/coolify'
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the Coolify version and commit
+        id: args
+        run: |
+          {
+            echo "coolify=$(jq -r '.stable.coolify' release.json)"
+            echo "epoch=$(git log -1 --format=%ct)"
+            echo "created=$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y-%m-%dT%H:%M:%SZ)"
+            echo "sha=$(git rev-parse HEAD)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Log in to ghcr.io
+        env:
+          TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v4.4.1
+        with:
+          cache-binary: false
+
+      - name: Build and push the image
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          file: docker/production/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/gnidreve/coolify:${{ inputs.tag }}
+          build-args: |
+            COOLIFY_VERSION=${{ steps.args.outputs.coolify }}
+            SOURCE_DATE_EPOCH=${{ steps.args.outputs.epoch }}
+            CREATED=${{ steps.args.outputs.created }}
+            GIT_SHA=${{ steps.args.outputs.sha }}
