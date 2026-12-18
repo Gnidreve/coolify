@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\PersonalAccessToken;
 use App\Notifications\Dto\DiscordMessage;
+use App\Notifications\Dto\FcmMessage;
 use App\Notifications\Dto\GotifyMessage;
 use App\Notifications\Dto\NtfyMessage;
 use App\Notifications\Dto\PushoverMessage;
@@ -108,6 +109,21 @@ class ApiTokenExpiringNotification extends CustomEmailNotification
     public function toGotify(): GotifyMessage
     {
         return new GotifyMessage(
+            title: 'API token expiring soon',
+            level: 'warning',
+            message: "API token {$this->tokenName} expires on {$this->expiresAt}.\n\nAction Required: Rotate this token before it expires to avoid API outages.",
+            buttons: [
+                [
+                    'text' => 'Manage API tokens',
+                    'url' => $this->manageUrl,
+                ],
+            ],
+        );
+    }
+
+    public function toFcm(): FcmMessage
+    {
+        return new FcmMessage(
             title: 'API token expiring soon',
             level: 'warning',
             message: "API token {$this->tokenName} expires on {$this->expiresAt}.\n\nAction Required: Rotate this token before it expires to avoid API outages.",

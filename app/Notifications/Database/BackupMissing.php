@@ -5,6 +5,7 @@ namespace App\Notifications\Database;
 use App\Models\ScheduledDatabaseBackup;
 use App\Notifications\CustomEmailNotification;
 use App\Notifications\Dto\DiscordMessage;
+use App\Notifications\Dto\FcmMessage;
 use App\Notifications\Dto\GotifyMessage;
 use App\Notifications\Dto\NtfyMessage;
 use App\Notifications\Dto\PushoverMessage;
@@ -68,6 +69,11 @@ class BackupMissing extends CustomEmailNotification
     public function toGotify(): GotifyMessage
     {
         return new GotifyMessage(title: 'Scheduled database backup missing', level: 'error', message: $this->description());
+    }
+
+    public function toFcm(): FcmMessage
+    {
+        return new FcmMessage(title: 'Scheduled database backup missing', level: 'error', message: $this->description());
     }
 
     public function toSlack(): SlackMessage

@@ -6,6 +6,7 @@ use App\Enums\BackupTrigger;
 use App\Models\ScheduledDatabaseBackup;
 use App\Notifications\CustomEmailNotification;
 use App\Notifications\Dto\DiscordMessage;
+use App\Notifications\Dto\FcmMessage;
 use App\Notifications\Dto\GotifyMessage;
 use App\Notifications\Dto\NtfyMessage;
 use App\Notifications\Dto\PushoverMessage;
@@ -98,6 +99,15 @@ class BackupSuccess extends CustomEmailNotification
     public function toGotify(): GotifyMessage
     {
         return new GotifyMessage(
+            title: 'Database backup successful',
+            level: 'success',
+            message: "Database backup for {$this->name} (db:{$this->database_name}) was successful.\n\nFrequency: {$this->frequency}.",
+        );
+    }
+
+    public function toFcm(): FcmMessage
+    {
+        return new FcmMessage(
             title: 'Database backup successful',
             level: 'success',
             message: "Database backup for {$this->name} (db:{$this->database_name}) was successful.\n\nFrequency: {$this->frequency}.",

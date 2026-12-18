@@ -7,6 +7,7 @@ use App\Models\NotificationThrottle;
 use App\Models\ScheduledVolumeBackup;
 use App\Notifications\CustomEmailNotification;
 use App\Notifications\Dto\DiscordMessage;
+use App\Notifications\Dto\FcmMessage;
 use App\Notifications\Dto\GotifyMessage;
 use App\Notifications\Dto\NtfyMessage;
 use App\Notifications\Dto\PushoverMessage;
@@ -182,6 +183,16 @@ class BackupSuccess extends CustomEmailNotification implements ThrottledNotifica
     public function toGotify(): GotifyMessage
     {
         return new GotifyMessage(
+            title: $this->warning ? 'Storage backup succeeded with a warning' : 'Storage backup successful',
+            level: $this->warning ? 'warning' : 'success',
+            message: "{$this->summary()}\n\nFrequency: {$this->frequency}.",
+            buttons: $this->url ? [['text' => 'Open resource in Coolify', 'url' => $this->url]] : [],
+        );
+    }
+
+    public function toFcm(): FcmMessage
+    {
+        return new FcmMessage(
             title: $this->warning ? 'Storage backup succeeded with a warning' : 'Storage backup successful',
             level: $this->warning ? 'warning' : 'success',
             message: "{$this->summary()}\n\nFrequency: {$this->frequency}.",

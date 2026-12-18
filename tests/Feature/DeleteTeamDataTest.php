@@ -181,6 +181,7 @@ function customizeNotificationSettings(Team $team): void
     $team->webhookNotificationSettings()->update(['webhook_enabled' => true, 'webhook_url' => encrypt('https://example.com/webhook')]);
     $team->ntfyNotificationSettings()->update(['ntfy_enabled' => true, 'ntfy_url' => encrypt('https://ntfy.example.com'), 'ntfy_topic' => encrypt('alerts'), 'ntfy_password' => encrypt('secret')]);
     $team->gotifyNotificationSettings()->update(['gotify_enabled' => true, 'gotify_url' => encrypt('https://gotify.example.com'), 'gotify_token' => encrypt('app-token')]);
+    $team->fcmNotificationSettings()->update(['fcm_enabled' => true, 'fcm_service_account' => encrypt('{"type":"service_account"}'), 'fcm_target_type' => 'token', 'fcm_target' => encrypt('device-token')]);
 }
 
 /**
@@ -192,7 +193,7 @@ function notificationSettingsValues(Team $team): array
 {
     $team = $team->fresh();
 
-    return collect(['emailNotificationSettings', 'discordNotificationSettings', 'slackNotificationSettings', 'telegramNotificationSettings', 'pushoverNotificationSettings', 'gotifyNotificationSettings', 'webhookNotificationSettings', 'ntfyNotificationSettings'])
+    return collect(['emailNotificationSettings', 'discordNotificationSettings', 'slackNotificationSettings', 'telegramNotificationSettings', 'pushoverNotificationSettings', 'gotifyNotificationSettings', 'webhookNotificationSettings', 'ntfyNotificationSettings', 'fcmNotificationSettings'])
         ->mapWithKeys(fn (string $relation) => [$relation => collect($team->{$relation}->getAttributes())
             ->except(['id', 'team_id', 'created_at', 'updated_at'])
             ->map(fn ($value, string $column) => $team->{$relation}->{$column})
@@ -214,7 +215,7 @@ test('purging keeps only the team, its memberships, and default notification set
     app(DeleteTeamData::class)->purge($team);
 
     $expected = $baseline;
-    foreach (['teams', 'team_user', 'sessions', 'email_notification_settings', 'discord_notification_settings', 'slack_notification_settings', 'telegram_notification_settings', 'pushover_notification_settings', 'gotify_notification_settings', 'webhook_notification_settings', 'ntfy_notification_settings'] as $table) {
+    foreach (['teams', 'team_user', 'sessions', 'email_notification_settings', 'discord_notification_settings', 'slack_notification_settings', 'telegram_notification_settings', 'pushover_notification_settings', 'gotify_notification_settings', 'webhook_notification_settings', 'ntfy_notification_settings', 'fcm_notification_settings'] as $table) {
         $expected[$table]++;
     }
     expect(tableRowCounts())->toBe($expected)

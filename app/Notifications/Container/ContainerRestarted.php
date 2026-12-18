@@ -6,6 +6,7 @@ use App\Contracts\ThrottledNotification;
 use App\Models\Server;
 use App\Notifications\CustomEmailNotification;
 use App\Notifications\Dto\DiscordMessage;
+use App\Notifications\Dto\FcmMessage;
 use App\Notifications\Dto\GotifyMessage;
 use App\Notifications\Dto\NtfyMessage;
 use App\Notifications\Dto\PushoverMessage;
@@ -138,6 +139,24 @@ class ContainerRestarted extends CustomEmailNotification implements ThrottledNot
         }
 
         return new GotifyMessage(
+            title: 'Resource restarted',
+            message: "A resource ({$this->name}) has been restarted automatically on {$this->server->name}",
+            buttons: $buttons,
+            level: 'warning',
+        );
+    }
+
+    public function toFcm(): FcmMessage
+    {
+        $buttons = [];
+        if ($this->url) {
+            $buttons[] = [
+                'text' => 'Check Resource in Coolify',
+                'url' => $this->url,
+            ];
+        }
+
+        return new FcmMessage(
             title: 'Resource restarted',
             message: "A resource ({$this->name}) has been restarted automatically on {$this->server->name}",
             buttons: $buttons,

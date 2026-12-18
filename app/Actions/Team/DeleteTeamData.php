@@ -14,6 +14,7 @@ use App\Models\DockerCleanupExecution;
 use App\Models\EmailNotificationSettings;
 use App\Models\Environment;
 use App\Models\EnvironmentVariable;
+use App\Models\FcmNotificationSettings;
 use App\Models\GithubApp;
 use App\Models\GithubRunnerConfig;
 use App\Models\GithubRunnerExecution;
@@ -70,6 +71,7 @@ class DeleteTeamData
         SlackNotificationSettings::class,
         TelegramNotificationSettings::class,
         PushoverNotificationSettings::class,
+        FcmNotificationSettings::class,
         GotifyNotificationSettings::class,
         WebhookNotificationSettings::class,
         NtfyNotificationSettings::class,

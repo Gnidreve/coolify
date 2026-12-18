@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Notifications\Dto\DiscordMessage;
+use App\Notifications\Dto\FcmMessage;
 use App\Notifications\Dto\GotifyMessage;
 use App\Notifications\Dto\NtfyMessage;
 use App\Notifications\Dto\PushoverMessage;
@@ -103,6 +104,16 @@ class ScheduledJobRecovered extends CustomEmailNotification
     public function toGotify(): GotifyMessage
     {
         return new GotifyMessage(
+            title: $this->title,
+            level: 'success',
+            message: 'The last run succeeded after failed runs.',
+            buttons: $this->url ? [['text' => 'Open in Coolify', 'url' => $this->url]] : [],
+        );
+    }
+
+    public function toFcm(): FcmMessage
+    {
+        return new FcmMessage(
             title: $this->title,
             level: 'success',
             message: 'The last run succeeded after failed runs.',

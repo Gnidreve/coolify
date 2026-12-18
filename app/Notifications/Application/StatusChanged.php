@@ -10,6 +10,7 @@ use App\Models\ServiceApplication;
 use App\Models\ServiceDatabase;
 use App\Notifications\CustomEmailNotification;
 use App\Notifications\Dto\DiscordMessage;
+use App\Notifications\Dto\FcmMessage;
 use App\Notifications\Dto\GotifyMessage;
 use App\Notifications\Dto\NtfyMessage;
 use App\Notifications\Dto\PushoverMessage;
@@ -158,6 +159,23 @@ class StatusChanged extends CustomEmailNotification implements ThrottledNotifica
         $message = $this->resource_name.' has been stopped.';
 
         return new GotifyMessage(
+            title: 'Application stopped',
+            message: $message,
+            buttons: [
+                [
+                    'text' => 'Open Application in Coolify',
+                    'url' => $this->resource_url,
+                ],
+            ],
+            level: 'error',
+        );
+    }
+
+    public function toFcm(): FcmMessage
+    {
+        $message = $this->resource_name.' has been stopped.';
+
+        return new FcmMessage(
             title: 'Application stopped',
             message: $message,
             buttons: [

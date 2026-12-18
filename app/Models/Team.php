@@ -7,6 +7,7 @@ use App\Contracts\ThrottledNotification;
 use App\Events\ServerReachabilityChanged;
 use App\Notifications\Channels\SendsDiscord;
 use App\Notifications\Channels\SendsEmail;
+use App\Notifications\Channels\SendsFcm;
 use App\Notifications\Channels\SendsGotify;
 use App\Notifications\Channels\SendsNtfy;
 use App\Notifications\Channels\SendsPushover;
@@ -53,7 +54,7 @@ use OpenApi\Attributes as OA;
     ]
 )]
 
-class Team extends Model implements SendsDiscord, SendsEmail, SendsGotify, SendsNtfy, SendsPushover, SendsSlack
+class Team extends Model implements SendsDiscord, SendsEmail, SendsFcm, SendsGotify, SendsNtfy, SendsPushover, SendsSlack
 {
     use Auditable, HasFactory, HasNotificationSettings, HasSafeStringAttribute;
     use Notifiable {
@@ -139,6 +140,7 @@ class Team extends Model implements SendsDiscord, SendsEmail, SendsGotify, Sends
         $this->webhookNotificationSettings()->create();
         $this->ntfyNotificationSettings()->create();
         $this->gotifyNotificationSettings()->create();
+        $this->fcmNotificationSettings()->create();
     }
 
     /**
@@ -298,6 +300,14 @@ class Team extends Model implements SendsDiscord, SendsEmail, SendsGotify, Sends
         ];
     }
 
+    public function routeNotificationForFcm()
+    {
+        return [
+            'target_type' => data_get($this, 'fcm_target_type', null),
+            'target' => data_get($this, 'fcm_target', null),
+        ];
+    }
+
     public function routeNotificationForNtfy()
     {
         return [
@@ -362,7 +372,8 @@ class Team extends Model implements SendsDiscord, SendsEmail, SendsGotify, Sends
             $this->getNotificationSettings('pushover')?->isEnabled() ||
             $this->getNotificationSettings('webhook')?->isEnabled() ||
             $this->getNotificationSettings('ntfy')?->isEnabled() ||
-            $this->getNotificationSettings('gotify')?->isEnabled();
+            $this->getNotificationSettings('gotify')?->isEnabled() ||
+            $this->getNotificationSettings('fcm')?->isEnabled();
     }
 
     /**
@@ -580,6 +591,11 @@ class Team extends Model implements SendsDiscord, SendsEmail, SendsGotify, Sends
     public function gotifyNotificationSettings()
     {
         return $this->hasOne(GotifyNotificationSettings::class);
+    }
+
+    public function fcmNotificationSettings()
+    {
+        return $this->hasOne(FcmNotificationSettings::class);
     }
 
     public function ntfyNotificationSettings()

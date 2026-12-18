@@ -5,6 +5,7 @@ namespace App\Notifications\Server;
 use App\Models\Server;
 use App\Notifications\CustomEmailNotification;
 use App\Notifications\Dto\DiscordMessage;
+use App\Notifications\Dto\FcmMessage;
 use App\Notifications\Dto\GotifyMessage;
 use App\Notifications\Dto\NtfyMessage;
 use App\Notifications\Dto\PushoverMessage;
@@ -81,6 +82,15 @@ class ForceDisabled extends CustomEmailNotification
     public function toGotify(): GotifyMessage
     {
         return new GotifyMessage(
+            title: 'Server disabled',
+            level: 'error',
+            message: "Server ({$this->server->name}) disabled because it is not paid!\nAll automations and integrations are stopped.\nPlease update your subscription to enable the server again: https://app.coolify.io/subscription",
+        );
+    }
+
+    public function toFcm(): FcmMessage
+    {
+        return new FcmMessage(
             title: 'Server disabled',
             level: 'error',
             message: "Server ({$this->server->name}) disabled because it is not paid!\nAll automations and integrations are stopped.\nPlease update your subscription to enable the server again: https://app.coolify.io/subscription",

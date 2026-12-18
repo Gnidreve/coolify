@@ -6,6 +6,7 @@ use App\Actions\Server\CheckAutomaticSecurityUpdatesRun;
 use App\Models\Server;
 use App\Notifications\CustomEmailNotification;
 use App\Notifications\Dto\DiscordMessage;
+use App\Notifications\Dto\FcmMessage;
 use App\Notifications\Dto\GotifyMessage;
 use App\Notifications\Dto\NtfyMessage;
 use App\Notifications\Dto\PushoverMessage;
@@ -149,6 +150,22 @@ class AutomaticSecurityUpdatesFinished extends CustomEmailNotification
     public function toGotify(): GotifyMessage
     {
         return new GotifyMessage(
+            title: $this->failed() ? 'Automatic security updates failed' : 'Automatic security updates installed',
+            level: match (true) {
+                $this->failed() => 'error',
+                $this->rebootRequired() => 'warning',
+                default => 'success',
+            },
+            message: $this->title()."\n\n".$this->details(),
+            buttons: [
+                ['text' => 'Manage Server', 'url' => $this->serverUrl],
+            ],
+        );
+    }
+
+    public function toFcm(): FcmMessage
+    {
+        return new FcmMessage(
             title: $this->failed() ? 'Automatic security updates failed' : 'Automatic security updates installed',
             level: match (true) {
                 $this->failed() => 'error',

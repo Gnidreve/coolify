@@ -5,6 +5,7 @@ namespace App\Notifications\Server;
 use App\Models\Server;
 use App\Notifications\CustomEmailNotification;
 use App\Notifications\Dto\DiscordMessage;
+use App\Notifications\Dto\FcmMessage;
 use App\Notifications\Dto\GotifyMessage;
 use App\Notifications\Dto\NtfyMessage;
 use App\Notifications\Dto\PushoverMessage;
@@ -90,6 +91,15 @@ class Unreachable extends CustomEmailNotification
     public function toGotify(): GotifyMessage
     {
         return new GotifyMessage(
+            title: 'Server unreachable',
+            message: "Your server '{$this->server->name}' is unreachable.\nAll automations & integrations are turned off!\n\nIMPORTANT: We automatically try to revive your server and turn on all automations & integrations.",
+            level: 'error',
+        );
+    }
+
+    public function toFcm(): FcmMessage
+    {
+        return new FcmMessage(
             title: 'Server unreachable',
             message: "Your server '{$this->server->name}' is unreachable.\nAll automations & integrations are turned off!\n\nIMPORTANT: We automatically try to revive your server and turn on all automations & integrations.",
             level: 'error',
