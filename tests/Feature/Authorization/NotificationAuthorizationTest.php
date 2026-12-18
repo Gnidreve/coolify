@@ -2,6 +2,7 @@
 
 use App\Livewire\Notifications\Discord as DiscordNotification;
 use App\Livewire\Notifications\Email as EmailNotification;
+use App\Livewire\Notifications\Fcm as FcmNotification;
 use App\Livewire\Notifications\Pushover as PushoverNotification;
 use App\Livewire\Notifications\Slack as SlackNotification;
 use App\Livewire\Notifications\Telegram as TelegramNotification;
@@ -261,6 +262,153 @@ test('member cannot send test notification on pushover', function () {
         ->assertDispatched('error');
 });
 
+// --- Firebase Cloud Messaging ---
+
+test('member cannot send test notification on fcm', function () {
+    $this->actingAs($this->member);
+    session(['currentTeam' => $this->team]);
+
+    $this->team->fcmNotificationSettings->update([
+        'fcm_enabled' => true,
+        'fcm_service_account' => fcmServiceAccount(),
+        'fcm_target' => 'coolify-alerts',
+    ]);
+
+    Livewire::test(FcmNotification::class)
+        ->call('sendTestNotification')
+        ->assertDispatched('error');
+});
+
+test('a member who owns another team cannot save fcm settings after switching teams', function () {
+    $ownTeam = Team::factory()->create();
+    $this->member->teams()->attach($ownTeam, ['role' => 'owner']);
+
+    $this->actingAs($this->member);
+    session(['currentTeam' => $this->team]);
+
+    $component = Livewire::test(FcmNotification::class);
+
+    session(['currentTeam' => $ownTeam]);
+
+    $component
+        ->set('fcmServiceAccount', fcmServiceAccount())
+        ->set('fcmTarget', 'stolen-topic')
+        ->call('submit')
+        ->assertDispatched('error');
+
+    expect($this->team->fcmNotificationSettings->fresh()->fcm_service_account)->toBeNull()
+        ->and($ownTeam->fcmNotificationSettings->fresh()->fcm_service_account)->toBeNull();
+});
+
+test('admin never sees the stored fcm service account key but sees which account it is', function () {
+    $this->team->fcmNotificationSettings->update(['fcm_service_account' => fcmServiceAccount(['private_key_id' => 'fcm-secret-key-id'])]);
+
+    $this->actingAs($this->admin);
+    session(['currentTeam' => $this->team]);
+
+    Livewire::test(FcmNotification::class)
+        ->assertSet('fcmServiceAccount', null)
+        ->assertDontSee('fcm-secret-key-id')
+        ->assertDontSee('PRIVATE KEY')
+        ->assertSee('coolify@coolify-alerts.iam.gserviceaccount.com');
+});
+
+test('member does not get the fcm service account details', function () {
+    $this->team->fcmNotificationSettings->update(['fcm_service_account' => fcmServiceAccount()]);
+
+    $this->actingAs($this->member);
+    session(['currentTeam' => $this->team]);
+
+    Livewire::test(FcmNotification::class)
+        ->assertSet('configuredServiceAccount', null)
+        ->assertDontSee('coolify@coolify-alerts.iam.gserviceaccount.com');
+});
+
+test('admin keeps the stored fcm service account key when saving without a new one', function () {
+    $key = fcmServiceAccount();
+    $this->team->fcmNotificationSettings->update(['fcm_service_account' => $key, 'fcm_target' => 'old-topic']);
+
+    $this->actingAs($this->admin);
+    session(['currentTeam' => $this->team]);
+
+    Livewire::test(FcmNotification::class)
+        ->set('fcmTarget', 'new-topic')
+        ->call('submit')
+        ->assertHasNoErrors()
+        ->assertDispatched('success');
+
+    $settings = $this->team->fcmNotificationSettings->fresh();
+    expect($settings->fcm_service_account)->toBe($key)
+        ->and($settings->fcm_target)->toBe('new-topic');
+});
+
+test('admin replaces the stored fcm service account key only with a valid key file', function () {
+    $this->team->fcmNotificationSettings->update(['fcm_service_account' => fcmServiceAccount()]);
+
+    $this->actingAs($this->admin);
+    session(['currentTeam' => $this->team]);
+
+    Livewire::test(FcmNotification::class)
+        ->set('fcmServiceAccount', '{"type":"authorized_user"}')
+        ->call('submit')
+        ->assertDispatched('error')
+        ->assertNotDispatched('success');
+
+    expect($this->team->fcmNotificationSettings->fresh()->fcm_service_account)->toBe(fcmServiceAccount());
+
+    $newKey = fcmServiceAccount(['client_email' => 'other@coolify-alerts.iam.gserviceaccount.com']);
+    Livewire::test(FcmNotification::class)
+        ->set('fcmServiceAccount', $newKey)
+        ->call('submit')
+        ->assertDispatched('success')
+        ->assertSet('fcmServiceAccount', null)
+        ->assertSee('other@coolify-alerts.iam.gserviceaccount.com');
+
+    expect($this->team->fcmNotificationSettings->fresh()->fcm_service_account)->toBe($newKey);
+});
+
+test('admin removes the stored fcm service account key and the channel turns off', function () {
+    $this->team->fcmNotificationSettings->update(['fcm_enabled' => true, 'fcm_service_account' => fcmServiceAccount(), 'fcm_target' => 'coolify-alerts']);
+
+    $this->actingAs($this->admin);
+    session(['currentTeam' => $this->team]);
+
+    Livewire::test(FcmNotification::class)
+        ->call('removeServiceAccount')
+        ->assertDispatched('success')
+        ->assertSet('fcmEnabled', false);
+
+    $settings = $this->team->fcmNotificationSettings->fresh();
+    expect($settings->fcm_service_account)->toBeNull()
+        ->and($settings->fcm_enabled)->toBeFalse();
+});
+
+test('member cannot remove the fcm service account key', function () {
+    $this->team->fcmNotificationSettings->update(['fcm_service_account' => fcmServiceAccount()]);
+
+    $this->actingAs($this->member);
+    session(['currentTeam' => $this->team]);
+
+    Livewire::test(FcmNotification::class)
+        ->call('removeServiceAccount')
+        ->assertDispatched('error');
+
+    expect($this->team->fcmNotificationSettings->fresh()->fcm_service_account)->not->toBeNull();
+});
+
+test('admin cannot enable fcm without a service account key', function () {
+    $this->actingAs($this->admin);
+    session(['currentTeam' => $this->team]);
+
+    Livewire::test(FcmNotification::class)
+        ->set('fcmTarget', 'coolify-alerts')
+        ->call('toggleFcmEnabled')
+        ->assertDispatched('error')
+        ->assertSet('fcmEnabled', false);
+
+    expect($this->team->fcmNotificationSettings->fresh()->fcm_enabled)->toBeFalse();
+});
+
 // --- Webhook ---
 
 test('member cannot send test notification on webhook', function () {
@@ -289,6 +437,7 @@ test('admin can send test on all notification channels', function () {
     expect($this->admin->can('sendTest', $this->team->telegramNotificationSettings))->toBeTrue();
     expect($this->admin->can('sendTest', $this->team->emailNotificationSettings))->toBeTrue();
     expect($this->admin->can('sendTest', $this->team->pushoverNotificationSettings))->toBeTrue();
+    expect($this->admin->can('sendTest', $this->team->fcmNotificationSettings))->toBeTrue();
     expect($this->admin->can('sendTest', $this->team->webhookNotificationSettings))->toBeTrue();
 });
 
@@ -301,6 +450,7 @@ test('member cannot send test on any notification channel', function () {
     expect($this->member->can('sendTest', $this->team->telegramNotificationSettings))->toBeFalse();
     expect($this->member->can('sendTest', $this->team->emailNotificationSettings))->toBeFalse();
     expect($this->member->can('sendTest', $this->team->pushoverNotificationSettings))->toBeFalse();
+    expect($this->member->can('sendTest', $this->team->fcmNotificationSettings))->toBeFalse();
     expect($this->member->can('sendTest', $this->team->webhookNotificationSettings))->toBeFalse();
 });
 
@@ -336,6 +486,10 @@ test('member cannot view notification secrets', function (string $component, str
     'pushover credentials' => [PushoverNotification::class, 'pushoverNotificationSettings', [
         'pushover_user_key' => 'pushover-secret-user',
         'pushover_api_token' => 'pushover-secret-token',
+    ]],
+    'fcm service account and target' => [FcmNotification::class, 'fcmNotificationSettings', [
+        'fcm_service_account' => '{"type":"service_account","private_key_id":"fcm-secret-member-key"}',
+        'fcm_target' => 'fcm-secret-topic',
     ]],
     'generic webhook' => [WebhookNotification::class, 'webhookNotificationSettings', [
         'webhook_url' => 'https://example.com/secret-webhook',
@@ -374,6 +528,9 @@ test('admin can view notification secrets', function (string $component, string 
     'pushover credentials' => [PushoverNotification::class, 'pushoverNotificationSettings', [
         'pushover_user_key' => 'pushover-admin-user',
         'pushover_api_token' => 'pushover-admin-token',
+    ]],
+    'fcm target' => [FcmNotification::class, 'fcmNotificationSettings', [
+        'fcm_target' => 'fcm-admin-topic',
     ]],
     'generic webhook' => [WebhookNotification::class, 'webhookNotificationSettings', [
         'webhook_url' => 'https://example.com/admin-webhook',

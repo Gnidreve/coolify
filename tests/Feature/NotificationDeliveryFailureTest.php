@@ -1,6 +1,7 @@
 <?php
 
 use App\Jobs\SendMessageToDiscordJob;
+use App\Jobs\SendMessageToFcmJob;
 use App\Jobs\SendMessageToPushoverJob;
 use App\Jobs\SendMessageToSlackJob;
 use App\Jobs\SendMessageToTelegramJob;
@@ -10,6 +11,7 @@ use App\Models\Team;
 use App\Notifications\Channels\DiscordChannel;
 use App\Notifications\Channels\SlackChannel;
 use App\Notifications\Dto\DiscordMessage;
+use App\Notifications\Dto\FcmMessage;
 use App\Notifications\Dto\PushoverMessage;
 use App\Notifications\Dto\SlackMessage;
 use App\Notifications\Internal\GeneralNotification;
@@ -54,6 +56,11 @@ function deliveryFailureChannel(Team $team, string $channel): array
             fn ($settings) => new SendMessageToPushoverJob(new PushoverMessage('Title', 'Message'), 'token', 'user', $settings),
             'pushover_enabled',
         ],
+        'fcm' => [
+            tap($team->fcmNotificationSettings)->update(['fcm_enabled' => true, 'fcm_service_account' => fcmServiceAccount(), 'fcm_target' => 'alerts']),
+            fn ($settings) => new SendMessageToFcmJob(new FcmMessage('Title', 'Message'), fcmServiceAccount(), 'topic', 'alerts', $settings),
+            'fcm_enabled',
+        ],
         'webhook' => [
             tap($team->webhookNotificationSettings)->update(['webhook_enabled' => true, 'webhook_url' => 'https://example.com/webhook']),
             fn ($settings) => new SendWebhookJob(['event' => 'test'], 'https://example.com/webhook', $settings),
@@ -69,6 +76,7 @@ dataset('configuration errors', [
     'telegram malformed token' => ['telegram', 404, ['ok' => false, 'error_code' => 404, 'description' => 'Not Found']],
     'telegram wrong chat' => ['telegram', 400, ['ok' => false, 'description' => 'Bad Request: chat not found']],
     'pushover invalid token' => ['pushover', 400, ['token' => 'invalid', 'errors' => ['application token is invalid'], 'status' => 0]],
+    'fcm deleted service account' => ['fcm', 401, ['error' => 'invalid_client', 'error_description' => 'The OAuth client was not found.']],
     'webhook not found' => ['webhook', 404, 'Not Found'],
 ]);
 
@@ -91,7 +99,7 @@ it('retries rate limits and server errors without counting them', function (stri
 
     expect(fn () => $makeJob($settings->fresh())->handle())->toThrow(RuntimeException::class);
     expect($settings->fresh()->failure_count)->toBe(0);
-})->with(['discord', 'slack', 'telegram', 'pushover', 'webhook'])->with([429, 500]);
+})->with(['discord', 'slack', 'telegram', 'pushover', 'fcm', 'webhook'])->with([429, 500]);
 
 it('does not count errors caused by the message payload', function (string $channel, array|string $body) {
     [$settings, $makeJob] = deliveryFailureChannel($this->team, $channel);
@@ -105,6 +113,7 @@ it('does not count errors caused by the message payload', function (string $chan
     'slack' => ['slack', 'invalid_payload'],
     'telegram' => ['telegram', ['ok' => false, 'description' => "Bad Request: can't parse entities"]],
     'pushover' => ['pushover', ['message' => 'cannot be longer than 1024 characters', 'status' => 0]],
+    'fcm' => ['fcm', ['error' => ['code' => 400, 'message' => 'Request contains an invalid argument.', 'status' => 'INVALID_ARGUMENT']]],
     'webhook' => ['webhook', 'Bad Request'],
 ]);
 
