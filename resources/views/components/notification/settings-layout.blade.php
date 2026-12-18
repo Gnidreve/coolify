@@ -7,6 +7,7 @@
         ['label' => 'Pushover', 'route' => 'notifications.pushover', 'brandIcon' => 'pushover'],
         ['label' => 'Ntfy', 'route' => 'notifications.ntfy', 'brandIcon' => 'ntfy-mono'],
         ['label' => 'Gotify', 'route' => 'notifications.gotify', 'brandIcon' => 'gotify'],
+        ['label' => 'Firebase Cloud Messaging', 'route' => 'notifications.fcm', 'brandIcon' => 'firebase'],
         ['label' => 'Webhook', 'route' => 'notifications.webhook', 'icon' => 'destinations'],
     ];
 @endphp

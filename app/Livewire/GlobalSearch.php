@@ -803,7 +803,7 @@ class GlobalSearch extends Component
                 'type' => 'navigation',
                 'description' => 'Configure email, Discord, Telegram notifications',
                 'link' => route('notifications.email'),
-                'search_text' => 'notifications alerts email discord telegram slack pushover ntfy gotify',
+                'search_text' => 'notifications alerts email discord telegram slack pushover ntfy gotify fcm firebase',
             ],
             [
                 'name' => 'Analytics',
@@ -930,6 +930,13 @@ class GlobalSearch extends Component
                 'description' => 'Configure Gotify notifications',
                 'link' => route('notifications.gotify'),
                 'search_text' => 'notifications alerts gotify push',
+            ],
+            [
+                'name' => 'Firebase Cloud Messaging Notifications',
+                'type' => 'navigation',
+                'description' => 'Configure Firebase Cloud Messaging notifications',
+                'link' => route('notifications.fcm'),
+                'search_text' => 'notifications alerts fcm firebase cloud messaging push',
             ],
             [
                 'name' => 'Webhook Notifications',

@@ -51,6 +51,7 @@ use App\Livewire\ImageScan\ServerImageScanning;
 use App\Livewire\ImageScan\TeamImageScanning;
 use App\Livewire\Notifications\Discord as NotificationDiscord;
 use App\Livewire\Notifications\Email as NotificationEmail;
+use App\Livewire\Notifications\Fcm as NotificationFcm;
 use App\Livewire\Notifications\Gotify as NotificationGotify;
 use App\Livewire\Notifications\Ntfy as NotificationNtfy;
 use App\Livewire\Notifications\Pushover as NotificationPushover;
@@ -346,6 +347,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/webhook', NotificationWebhook::class)->name('notifications.webhook');
         Route::get('/ntfy', NotificationNtfy::class)->name('notifications.ntfy');
         Route::get('/gotify', NotificationGotify::class)->name('notifications.gotify');
+        Route::get('/fcm', NotificationFcm::class)->name('notifications.fcm');
     });
 
     Route::prefix('storages')->middleware('access.team-wide')->group(function () {

@@ -10756,6 +10756,43 @@ paths:
       security:
         -
           bearerAuth: []
+  /notifications/fcm:
+    get:
+      tags:
+        - Notifications
+      summary: 'Get Firebase Cloud Messaging notification settings'
+      description: 'Get the current team Firebase Cloud Messaging notification settings. The target is only returned when the token has `read:sensitive` (or `root`) and the user is a team admin/owner. The service account key is never returned.'
+      operationId: get-current-team-fcm-notifications
+      responses:
+        '200':
+          description: 'Firebase Cloud Messaging notification settings.'
+        '401':
+          $ref: '#/components/responses/401'
+        '400':
+          $ref: '#/components/responses/400'
+      security:
+        -
+          bearerAuth: []
+    patch:
+      tags:
+        - Notifications
+      summary: 'Update Firebase Cloud Messaging notification settings'
+      description: 'Update the current team Firebase Cloud Messaging notification settings. `fcm_service_account` is the JSON key file of a service account; a request without it keeps the stored key.'
+      operationId: update-current-team-fcm-notifications
+      responses:
+        '200':
+          description: 'Updated Firebase Cloud Messaging notification settings.'
+        '401':
+          $ref: '#/components/responses/401'
+        '400':
+          $ref: '#/components/responses/400'
+        '403':
+          description: Forbidden.
+        '422':
+          $ref: '#/components/responses/422'
+      security:
+        -
+          bearerAuth: []
   /notifications/webhook:
     get:
       tags:

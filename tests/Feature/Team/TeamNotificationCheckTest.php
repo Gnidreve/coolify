@@ -50,6 +50,12 @@ describe('isAnyNotificationEnabled', function () {
         expect($this->team->isAnyNotificationEnabled())->toBeTrue();
     });
 
+    test('returns true when fcm notifications are enabled', function () {
+        $this->team->fcmNotificationSettings->update(['fcm_enabled' => true]);
+
+        expect($this->team->isAnyNotificationEnabled())->toBeTrue();
+    });
+
     test('returns true when ntfy notifications are enabled', function () {
         $this->team->ntfyNotificationSettings->update(['ntfy_enabled' => true]);
 

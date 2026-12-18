@@ -64,6 +64,7 @@ class NotifyDemo extends Command
                     <li>slack</li>
                     <li>pushover</li>
                     <li>gotify</li>
+                    <li>fcm</li>
                 </ul>
             </div>
         </div>
@@ -74,6 +75,6 @@ class NotifyDemo extends Command
         <div class="mr-1">
             In which manner you wish a <strong class="text-coolify">coolified</strong> notification?
         </div>
-        HTML, ['email', 'discord', 'telegram', 'slack', 'pushover', 'gotify']);
+        HTML, ['email', 'discord', 'telegram', 'slack', 'pushover', 'gotify', 'fcm']);
     }
 }

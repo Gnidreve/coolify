@@ -13,7 +13,7 @@ class ManageNotifications extends RestActionTool
 {
     protected string $name = 'manage_notifications';
 
-    protected string $description = 'Read or change the notification settings of the authenticated team per channel (resource: email, discord, slack, telegram, pushover, ntfy, gotify, webhook). Webhook URLs, tokens, and passwords are never returned. Requires read ability for get, write ability for update. Same validation and permissions as the REST API.';
+    protected string $description = 'Read or change the notification settings of the authenticated team per channel (resource: email, discord, slack, telegram, pushover, ntfy, gotify, fcm, webhook). Webhook URLs, tokens, passwords, and the fcm service account key are never returned. Requires read ability for get, write ability for update. Same validation and permissions as the REST API.';
 
     private const CHANNEL_PATHS = [
         'email' => 'notifications/email',
@@ -23,6 +23,7 @@ class ManageNotifications extends RestActionTool
         'pushover' => 'notifications/pushover',
         'ntfy' => 'notifications/ntfy',
         'gotify' => 'notifications/gotify',
+        'fcm' => 'notifications/fcm',
         'webhook' => 'notifications/webhook',
     ];
 

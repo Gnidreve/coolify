@@ -179,6 +179,26 @@ operations:
       token_write: allow
       token_delete: 403
       token_scoped_staging: 403
+  - operation: PATCH /api/v1/notifications/fcm
+    body: {"fcm_enabled": false}
+    expect:
+      owner: allow
+      admin: allow
+      member: 403
+      grant_env_root: 403
+      grant_env_deploy: 403
+      grant_env_delete: 403
+      grant_project_write: 403
+      grant_app_root: 403
+      grant_staging_root: 403
+      other_team: allow
+      guest: login
+      token_read: 403
+      token_read_sensitive: 403
+      token_deploy: 403
+      token_write: allow
+      token_delete: 403
+      token_scoped_staging: 403
   - operation: PATCH /api/v1/notifications/webhook
     body: {"webhook_enabled": false}
     expect:
