@@ -9,6 +9,7 @@ use App\Models\ServiceApplication;
 use App\Models\ServiceDatabase;
 use App\Notifications\CustomEmailNotification;
 use App\Notifications\Dto\DiscordMessage;
+use App\Notifications\Dto\FcmMessage;
 use App\Notifications\Dto\PushoverMessage;
 use App\Notifications\Dto\SlackMessage;
 use Illuminate\Database\Eloquent\Model;
@@ -126,6 +127,21 @@ class RestartLimitReached extends CustomEmailNotification
             title: 'Restart limit reached',
             level: 'error',
             message: $message,
+            buttons: [
+                [
+                    'text' => 'Open Resource in Coolify',
+                    'url' => $this->resource_url,
+                ],
+            ],
+        );
+    }
+
+    public function toFcm(): FcmMessage
+    {
+        return new FcmMessage(
+            title: 'Restart limit reached',
+            level: 'error',
+            message: "{$this->resource_name} has been stopped after {$this->restart_count} restarts (limit: {$this->max_restart_count}).",
             buttons: [
                 [
                     'text' => 'Open Resource in Coolify',

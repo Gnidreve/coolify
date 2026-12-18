@@ -7,6 +7,7 @@ use App\Contracts\ThrottledNotification;
 use App\Events\ServerReachabilityChanged;
 use App\Notifications\Channels\SendsDiscord;
 use App\Notifications\Channels\SendsEmail;
+use App\Notifications\Channels\SendsFcm;
 use App\Notifications\Channels\SendsPushover;
 use App\Notifications\Channels\SendsSlack;
 use App\Notifications\CustomEmailNotification;
@@ -51,7 +52,7 @@ use OpenApi\Attributes as OA;
     ]
 )]
 
-class Team extends Model implements SendsDiscord, SendsEmail, SendsPushover, SendsSlack
+class Team extends Model implements SendsDiscord, SendsEmail, SendsFcm, SendsPushover, SendsSlack
 {
     use Auditable, HasFactory, HasNotificationSettings, HasSafeStringAttribute;
     use Notifiable {
@@ -132,6 +133,7 @@ class Team extends Model implements SendsDiscord, SendsEmail, SendsPushover, Sen
         $this->telegramNotificationSettings()->create();
         $this->pushoverNotificationSettings()->create();
         $this->webhookNotificationSettings()->create();
+        $this->fcmNotificationSettings()->create();
     }
 
     /**
@@ -283,6 +285,14 @@ class Team extends Model implements SendsDiscord, SendsEmail, SendsPushover, Sen
         ];
     }
 
+    public function routeNotificationForFcm()
+    {
+        return [
+            'target_type' => data_get($this, 'fcm_target_type', null),
+            'target' => data_get($this, 'fcm_target', null),
+        ];
+    }
+
     /**
      * The members who get the email of a notification: every member, or for a notification about a record
      * (CustomEmailNotification::mailResource()) only the members who may see that record. A preview and the
@@ -335,7 +345,8 @@ class Team extends Model implements SendsDiscord, SendsEmail, SendsPushover, Sen
             $this->getNotificationSettings('slack')?->isEnabled() ||
             $this->getNotificationSettings('telegram')?->isEnabled() ||
             $this->getNotificationSettings('pushover')?->isEnabled() ||
-            $this->getNotificationSettings('webhook')?->isEnabled();
+            $this->getNotificationSettings('webhook')?->isEnabled() ||
+            $this->getNotificationSettings('fcm')?->isEnabled();
     }
 
     /**
@@ -548,5 +559,10 @@ class Team extends Model implements SendsDiscord, SendsEmail, SendsPushover, Sen
     public function webhookNotificationSettings()
     {
         return $this->hasOne(WebhookNotificationSettings::class);
+    }
+
+    public function fcmNotificationSettings()
+    {
+        return $this->hasOne(FcmNotificationSettings::class);
     }
 }
