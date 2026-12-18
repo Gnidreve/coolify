@@ -338,13 +338,13 @@ vendor/bin/pint --dirty --format agent
 2. **Auto-Update in den Instanz-Settings deaktivieren.** Sonst überschreibt Coolify das Fork-Image.
 3. `live/v4.7.12-fcm` von Tag `v4.7.12` abzweigen, Commits aus `feat/…` cherry-picken, Konflikte nach 5.1 auflösen. Migration byte-identisch lassen (`diff` gegen `feat/…`).
 4. Auf dem Backport dieselben Tests laufen lassen (Gate 3 analog).
-5. Image bauen mit `docker/production/Dockerfile`, `--build-arg COOLIFY_VERSION=4.7.12`, Plattform `linux/amd64` (Live-Maschine ist `x86_64`, vom Owner bestätigt). Push nach `ghcr.io/gnidreve/coolify:4.7.12-fcm.1`. Öffentlich empfohlen (der Code ist ohnehin Apache-2.0), sonst `docker login ghcr.io` auf dem Server.
+5. Image bauen mit `docker/production/Dockerfile`, `--build-arg COOLIFY_VERSION=4.7.12`, Plattform `linux/amd64` (Live-Maschine ist `x86_64`, vom Owner bestätigt). Push nach `ghcr.io/gnidreve/coolify:4.7.12-fcm-<sha7>`. Öffentlich empfohlen (der Code ist ohnehin Apache-2.0), sonst `docker login ghcr.io` auf dem Server.
 6. **Backup** der Coolify-DB vor dem Wechsel (Instanz-Backup bzw. `pg_dump` von `coolify-db`).
 7. Image-Wechsel über `/data/coolify/source/docker-compose.custom.yml`, das `upgrade.sh` und der Update-Lauf automatisch einbinden (`scripts/upgrade.sh` Zeilen 142–145, 382–384). Das Image-Feld in `docker-compose.prod.yml` hat `coollabsio/` fest im Pfad, darum reicht `REGISTRY_URL` nicht:
    ```yaml
    services:
      coolify:
-       image: ghcr.io/gnidreve/coolify:4.7.12-fcm.1
+       image: ghcr.io/gnidreve/coolify:4.7.12-fcm-<sha7>
    ```
    Dann `bash /data/coolify/source/upgrade.sh 4.7.12` (Mensch, auf dem Server). Die genaue Aufrufsignatur steht in `scripts/upgrade.sh` und muss vorher geprüft werden.
 8. Verifizieren: Container läuft das neue Image (`docker inspect coolify --format '{{.Config.Image}}'`), Migration gelaufen, Horizon läuft, Notifications → Firebase Cloud Messaging sichtbar, Test-Notification kommt an.
@@ -355,7 +355,7 @@ vendor/bin/pint --dirty --format agent
 > - Angepasst: kein Gotify/ntfy-Kontext; die drei Notifications, die es nur auf `next` gibt, fehlen; das Event „Server auto update“ zeigt die Event-Liste von 4.7.12 ohnehin nicht an (die Spalte existiert, damit die Migration identisch bleibt).
 > - Unterwegs gefunden und auf `feat/…` behoben (`7684e5a`): FCM nutzte im Image-Scan das ntfy-Limit. Bei Multibyte-Namen ist dadurch „And N more.“ abgeschnitten worden. FCM hat jetzt ein eigenes Limit, mit Test und Mutationsprobe.
 > - Tests auf dem Backport: 1319 grün (FCM-Channel, Authz, API, MCP, Buttons, Zustellfehler, Image-Scan, Volume-Backup, Delete-Team, globale Suche, native Dialoge). Pint grün.
-> - **Offen:** Image-Build. Hier nicht möglich (Docker Hub 429 für `serversideup/php` und `node`). Vorschlag: ein Workflow nur auf `live/…` im Fork, der nach GHCR pusht. Braucht die Freigabe des Owners.
+> - Image-Build: hier nicht möglich (Docker Hub 429). Stattdessen der Workflow `.github/workflows/fork-image.yaml` nur auf `live/…` (vom Owner freigegeben). Er läuft bei jedem Push auf den Branch und pusht `ghcr.io/gnidreve/coolify:<version>-fcm` (wandert mit) und `…:<version>-fcm-<sha7>` (fest). In der Compose-Datei immer den festen Tag eintragen.
 
 **Gate 5:** 14 Tage ohne verlorenes Event, ohne fälschliche Deaktivierung, ohne Regression in anderen Channels.
 
