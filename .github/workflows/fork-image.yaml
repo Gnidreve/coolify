@@ -7,6 +7,10 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: fork-image
+  cancel-in-progress: false
+
 jobs:
   image:
     name: Build and push the fork image (linux/amd64)
