@@ -22,10 +22,10 @@
                                 <div class="flex items-end gap-2">
                                     <x-forms.input disabled label="Service account" :value="$configuredServiceAccount"
                                         helper="The key is stored encrypted and is never shown again. Paste a new key file below to replace it." />
-                                    <x-forms.button type="button" wire:click="removeServiceAccount"
-                                        wire:confirm="Remove the service account key? Firebase Cloud Messaging notifications turn off.">
-                                        Remove key
-                                    </x-forms.button>
+                                    <x-modal-confirmation title="Remove the service account key?" buttonTitle="Remove key"
+                                        submitAction="removeServiceAccount" canGate="update" :canResource="$settings"
+                                        :actions="['The service account key is deleted from Coolify.', 'Firebase Cloud Messaging notifications turn off.']"
+                                        :confirmWithText="false" :confirmWithPassword="false" step2ButtonText="Remove key" />
                                 </div>
                             @endif
                             <x-forms.textarea id="fcmServiceAccount" rows="4" autocomplete="off" spellcheck="false"
