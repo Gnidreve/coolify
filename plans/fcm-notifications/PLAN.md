@@ -253,6 +253,22 @@ Jede Phase endet mit einem **Gate**. Ohne erfülltes Gate geht es nicht weiter.
 
 **Gate 1:** Branch steht, Autor korrekt, Baseline-Testergebnis dokumentiert.
 
+> **Stand 2026-12-18 (Session 1):**
+> - Worktree `/home/user/coolify-fcm`, Branch `feat/fcm-notifications` von `origin/next` (`fae5dc574`).
+> - Autor per `git config --worktree`: `Gnidreve <177937196+Gnidreve@users.noreply.github.com>`. **Keine** `Co-Authored-By`- und `Claude-Session`-Zeilen in Feature-Commits (Vorgabe des Owners). KI-Offenlegung nur im PR-Abschnitt „AI Assistance“.
+> - Testumgebung: Host-PHP ist 8.3, das Projekt braucht 8.4. Deshalb Docker-Image `coolify-test-php:8.4` (Ubuntu 25.10, PHP 8.4.11 mit pgsql, sqlite, intl, zip, gd, bcmath, gmp, redis, pcov). Build-Hinweise: `--network host`, Proxy-CA ins Image, Ubuntu-Quellen auf `https://` (der Proxy kennt nur CONNECT), `deb.debian.org` ist gesperrt.
+> - `composer install` nur mit `--prefer-source`: Die Dist-Downloads über `api.github.com` sind in dieser Umgebung gesperrt, Git-Clones gehen.
+> - `phpstan/phpstan` gibt es im Lock nur als Dist. Lösung: temporäre Kopie von `composer.json`/`composer.lock` (`COMPOSER=composer.fcmtmp.json`), deren Dist-URL auf ein lokales Zip aus `git archive` zeigt. Die Kopien danach löschen.
+> - View-Tests brauchen `public/build/manifest.json`: einmal `npm install --ignore-scripts && npx vite build`. Die dabei entstehende `package-lock.json` löschen (das Projekt nutzt `aube-lock.yaml`).
+> - Gegenprobe per Mutation: Für jeden neuen Test wurde gezielt ein Fehler in den Code eingebaut und der Test rot gesehen (Job, DTO, Regel, Channel, Livewire, API, Helper `exposeSensitiveFields`). Zwei Lücken wurden so gefunden und geschlossen (Web-Push-Link nur bei https; Service-Account-Details für Member).
+> - Anti-Slop-Kommentarzählung am Quellcode von `peakoss/anti-slop@v0.3.0` geprüft: Bei `.php` zählen nur Zeilen ab `//`, `/*`, `{/*`; `#[...]`-Attribute und Blade-Kommentare zählen nicht. Stand: 5 von 10.
+>
+> **Stand Phase 2 (2026-12-18):** Commits `34a673c` (Backend) und `dcbaa2f` (Seite, API, MCP, OpenAPI, Change-Datei) auf `feat/fcm-notifications`, gepusht. Abweichungen vom Plan:
+> - `exposeSensitiveFields()` liest jetzt `WRITE_ONLY_ATTRIBUTES` von jedem Model (bisher nur `Application`). So gibt die API den Key auch mit `read:sensitive` nie zurück.
+> - Zusätzliche UI-Aktion „Remove key“ (`removeServiceAccount`), weil ein nur schreibbarer Key sonst nicht mehr zu entfernen wäre. Schaltet den Channel aus.
+> - Testhilfen für Service-Account-Keys in `tests/Support/FcmTestHelpers.php` (Schlüssel werden zur Laufzeit erzeugt, nichts Geheimes im Repo).
+> - Zeile `PATCH /api/v1/notifications/fcm` in `tests/Fixtures/authz/matrix.yaml` ergänzt (Gotify hatte keine).
+
 ### Phase 2: Implementierung auf `next` (Agent)
 
 Reihenfolge so, dass jeder Schritt einzeln testbar ist:
@@ -422,6 +438,7 @@ Belege für PR, Discussion und eigene Kontrolle. Ablage zum Beispiel in einer pr
 - [ ] Diff enthält nur Dateien aus A–D. Keine Format- oder Refactor-Änderungen anderswo.
 
 **Anti-Slop-Regeln**
+- [ ] keine `Co-Authored-By`-/`Claude-Session`-Zeilen in den Feature-Commits
 - [ ] Commit-Autor-E-Mail auf dem GitHub-Account des Owners verifiziert (alle Commits: `git log --format='%an <%ae>' next..HEAD | sort -u`)
 - [ ] Commit-Messages ≤ 500 Zeichen, Titel `feat(notifications): …`
 - [ ] ≤ 10 neue Kommentar-Startzeilen
