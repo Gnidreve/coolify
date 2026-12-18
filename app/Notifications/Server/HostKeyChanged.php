@@ -5,6 +5,7 @@ namespace App\Notifications\Server;
 use App\Models\Server;
 use App\Notifications\CustomEmailNotification;
 use App\Notifications\Dto\DiscordMessage;
+use App\Notifications\Dto\FcmMessage;
 use App\Notifications\Dto\PushoverMessage;
 use App\Notifications\Dto\SlackMessage;
 use Illuminate\Database\Eloquent\Model;
@@ -66,6 +67,16 @@ class HostKeyChanged extends CustomEmailNotification
     public function toPushover(): PushoverMessage
     {
         return new PushoverMessage(
+            title: 'SSH host key changed',
+            level: 'error',
+            message: $this->text(),
+            buttons: [['text' => 'Check the new key', 'url' => $this->url()]],
+        );
+    }
+
+    public function toFcm(): FcmMessage
+    {
+        return new FcmMessage(
             title: 'SSH host key changed',
             level: 'error',
             message: $this->text(),

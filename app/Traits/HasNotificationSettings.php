@@ -4,6 +4,7 @@ namespace App\Traits;
 
 use App\Notifications\Channels\DiscordChannel;
 use App\Notifications\Channels\EmailChannel;
+use App\Notifications\Channels\FcmChannel;
 use App\Notifications\Channels\PushoverChannel;
 use App\Notifications\Channels\SlackChannel;
 use App\Notifications\Channels\TelegramChannel;
@@ -35,6 +36,7 @@ trait HasNotificationSettings
             'slack' => $this->slackNotificationSettings,
             'pushover' => $this->pushoverNotificationSettings,
             'webhook' => $this->webhookNotificationSettings,
+            'fcm' => $this->fcmNotificationSettings,
             default => null,
         };
     }
@@ -83,6 +85,7 @@ trait HasNotificationSettings
             'slack' => SlackChannel::class,
             'pushover' => PushoverChannel::class,
             'webhook' => WebhookChannel::class,
+            'fcm' => FcmChannel::class,
         ];
 
         if ($event === 'general') {

@@ -4,11 +4,13 @@ namespace App\Notifications;
 
 use App\Notifications\Channels\DiscordChannel;
 use App\Notifications\Channels\EmailChannel;
+use App\Notifications\Channels\FcmChannel;
 use App\Notifications\Channels\PushoverChannel;
 use App\Notifications\Channels\SlackChannel;
 use App\Notifications\Channels\TelegramChannel;
 use App\Notifications\Channels\WebhookChannel;
 use App\Notifications\Dto\DiscordMessage;
+use App\Notifications\Dto\FcmMessage;
 use App\Notifications\Dto\PushoverMessage;
 use App\Notifications\Dto\SlackMessage;
 use Illuminate\Bus\Queueable;
@@ -39,6 +41,7 @@ class Test extends Notification implements ShouldQueue
                 'telegram' => [TelegramChannel::class],
                 'slack' => [SlackChannel::class],
                 'pushover' => [PushoverChannel::class],
+                'fcm' => [FcmChannel::class],
                 'webhook' => [WebhookChannel::class],
                 default => [],
             };
@@ -104,6 +107,21 @@ class Test extends Notification implements ShouldQueue
                     'url' => base_url(),
                 ],
             ],
+        );
+    }
+
+    public function toFcm(): FcmMessage
+    {
+        return new FcmMessage(
+            title: 'Test Firebase Cloud Messaging Notification',
+            message: 'This is a test Firebase Cloud Messaging notification from Coolify.',
+            buttons: [
+                [
+                    'text' => 'Go to your dashboard',
+                    'url' => base_url(),
+                ],
+            ],
+            level: 'info',
         );
     }
 
