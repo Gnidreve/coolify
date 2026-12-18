@@ -38,7 +38,7 @@ Nicht-Ziele, bewusst ausgeschlossen, um den PR klein zu halten:
 
 | Was | Stand |
 |---|---|
-| Live-Instanz des Owners | v4.7.6, **wird vorher auf v4.7.12 aktualisiert** |
+| Live-Instanz des Owners | **läuft auf v4.7.12** (geprüft 2026-12-18 über die Coolify-MCP-Tools). Ein Server (Coolify-Host = Deploy-Server), Docker 29.2.1, 8 GB RAM, **Root-Disk zu 80 % belegt**. CPU-Architektur `x86_64` (vom Owner bestätigt, die Tools liefern sie nicht). |
 | Basis für den Live-Fork | Tag `v4.7.12` (`214ea57`, = aktueller `main`-Stand bei Notification-Code; `git diff v4.7.12 main -- app/Notifications app/Traits app/Models/*Notification* app/Jobs/SendWebhookJob.php` ist leer) |
 | Basis für den Upstream-PR | `next` (Features gehen nach `next`, siehe CONTRIBUTING.md) |
 | Nächste Version auf `next` | 4.8.0-rc.x (Gotify-Change-File trägt `version: 4.8.0-rc.2`) |
@@ -188,20 +188,24 @@ Der Bot läuft bei `opened`/`reopened`. Ab **4 fehlgeschlagenen Checks** (`max-f
 - PRs ohne Beschreibung werden automatisch geschlossen (`enforce-pr-standards.yml`). Nicht-Maintainer-PRs werden auf `next` umgestellt.
 - Seiten anlegen nach `CLAUDE.md` des Docs-Repos (Templates in `templates/`, `meta.json` pflegen, Bilder in `public/images/…`, `ZoomImage`).
 
+### 4.5 Vorgabe des Owners
+
+- Was der Owner selbst mit FCM vorhat (eigene Projekte oder Apps), wird **nicht** in Commits, PR-Texten, Code-Kommentaren, der Discussion oder Dateien im öffentlichen Fork erwähnt. Der Use Case wird generisch formuliert: „Alerts in jede App, deren Firebase-Projekt man selbst kontrolliert.“
+
 ---
 
 ## 5. Versuchsaufbau: technisches Design und Entscheidungen
 
-Entscheidungen mit **Empfehlung**. Mit ❓ markierte Punkte muss der Owner vor Phase 2 bestätigen (Abschnitt 11).
+D1, D3 und D6 hat der Owner am 2026-12-18 entschieden (✅). Die übrigen Punkte sind Empfehlungen, die der Agent umsetzt, solange keine Rückfrage aufkommt. ❓ heißt: noch offen.
 
 | # | Entscheidung | Empfehlung | Begründung / Alternative |
 |---|---|---|---|
-| D1 ❓ | Adressierung | `fcm_target_type` ∈ {`topic`, `token`} + `fcm_target`. Default `topic` | Ein Topic ist generisch: Jede App kann es abonnieren, Tokens rotieren nicht. Ein Token ist für Ein-Geräte-Setups gedacht. `condition` und Multi-Token bleiben draußen, weil sie den Scope vergrößern. |
+| D1 ✅ | Adressierung | **Entschieden: Topic und Token.** `fcm_target_type` ∈ {`topic`, `token`} + `fcm_target`. Default `topic` | Ein Topic ist generisch: Jede App kann es abonnieren, Tokens rotieren nicht. Ein Token ist für Ein-Geräte-Setups gedacht. `condition` und Multi-Token bleiben draußen, weil sie den Scope vergrößern. |
 | D2 | Credentials | **Ein** Feld `fcm_service_account` (das heruntergeladene JSON), `text`, `encrypted`, `$hidden` | Benutzerfreundlich (Firebase Console → „Generate new private key“). `project_id` und `client_email` werden daraus gelesen. |
-| D3 ❓ | Secret im UI | **write-only**: Das gespeicherte JSON wird nicht zurück in die Livewire-Property geladen. Angezeigt wird nur „Configured: `<client_email>` (`<project_id>`)“. Neues JSON überschreibt. | Abweichung vom Gotify-Muster, das Tokens in die Property hydratisiert, die dann im Livewire-Snapshot im Browser steht. Ein GCP-Private-Key ist sensibler als ein App-Token. Im PR in einem Satz begründen. Alternative: exakt Gotify-Muster (konsistenter, schwächer). |
+| D3 ✅ | Secret im UI | **Entschieden: write-only.** Das gespeicherte JSON wird nicht zurück in die Livewire-Property geladen. Angezeigt wird nur „Configured: `<client_email>` (`<project_id>`)“. Neues JSON überschreibt. | Abweichung vom Gotify-Muster, das Tokens in die Property hydratisiert, die dann im Livewire-Snapshot im Browser steht. Ein GCP-Private-Key ist sensibler als ein App-Token. Im PR in einem Satz begründen. Alternative: exakt Gotify-Muster (konsistenter, schwächer). |
 | D4 | Nachrichtentyp | `notification` (title/body) **plus** `data` (`event`, `level`, `url`) | Mit `notification` zeigt jede App ohne eigenen Code eine System-Notification an. `data` erlaubt Apps eigene Logik. `android.priority=high` und `apns-priority: 10` für `error`/`warning`, sonst normal. Klick-URL in `data.url` und `webpush.fcm_options.link` (nur `https`). |
 | D5 | Benennung | intern `fcm`, UI-Label „Firebase Cloud Messaging“, Icon `firebase.svg` | kurze Spaltennamen. `fcm` ist der etablierte Begriff. |
-| D6 ❓ | Access-Token-Cache | **kein Cache in v1**: pro Job erst Token holen, dann senden | weniger Review-Fläche, kein Secret in Redis. Notifications sind ein kleines Volumen, die Quotas des Token-Endpoints reichen weit. Cache später als eigener PR möglich. |
+| D6 ✅ | Access-Token-Cache | **Entschieden: kein Cache in v1.** pro Job erst Token holen, dann senden | weniger Review-Fläche, kein Secret in Redis. Notifications sind ein kleines Volumen, die Quotas des Token-Endpoints reichen weit. Cache später als eigener PR möglich. |
 | D7 | Payload-Erzeugung | eigenes `toFcm()` je Notification, parallel zu `toGotify()` | So ist es bei Gotify gemergt worden, und es gibt einen Guard-Test („every notification with `toPushover` has `toGotify`“). Die Alternative (Ableitung aus `toWebhook()`) ergäbe einen kleineren Diff, weicht aber vom Muster ab und kollidiert mit dem 4-KB-Limit bei verschachtelten Payloads. |
 | D8 | `token_uri` aus dem JSON | **ignorieren**, fest `https://oauth2.googleapis.com/token` | Sonst lenkt ein manipuliertes JSON Requests aus dem Coolify-Container an beliebige Hosts (SSRF). Gehört in den Test. |
 | D9 | Fehlerklassifikation | Konfigurationsfehler (zählt `failure_count`, kein Retry): 401, 403, 404 `UNREGISTERED`, OAuth `invalid_grant`/`invalid_client`. Nur loggen: sonstige 400 (Payload). Retry: 429, 5xx, Verbindungsfehler | entspricht der Philosophie in `HandlesNotificationResponse`: Payload-Fehler dürfen den Channel nie abschalten. |
@@ -311,11 +315,11 @@ vendor/bin/pint --dirty --format agent
 
 ### Phase 5: Live-Fork (Agent baut, Mensch deployt)
 
-1. **Live-Instanz auf v4.7.12 aktualisieren** (offizieller Weg, Mensch). Danach läuft sie mindestens einen Tag stabil, damit spätere Probleme nicht dem Fork zugerechnet werden.
+1. ~~Live-Instanz auf v4.7.12 aktualisieren~~: **erledigt**, die Instanz läuft auf 4.7.12. Vor dem Wechsel trotzdem prüfen, dass sie stabil ist (keine neuen Fehler seit dem Update).
 2. **Auto-Update in den Instanz-Settings deaktivieren.** Sonst überschreibt Coolify das Fork-Image.
 3. `live/v4.7.12-fcm` von Tag `v4.7.12` abzweigen, Commits aus `feat/…` cherry-picken, Konflikte nach 5.1 auflösen. Migration byte-identisch lassen (`diff` gegen `feat/…`).
 4. Auf dem Backport dieselben Tests laufen lassen (Gate 3 analog).
-5. Image bauen mit `docker/production/Dockerfile`, `--build-arg COOLIFY_VERSION=4.7.12`, **Architektur der Live-Maschine** (amd64/arm64, ❓). Push nach `ghcr.io/gnidreve/coolify:4.7.12-fcm.1`. Öffentlich empfohlen (der Code ist ohnehin Apache-2.0), sonst `docker login ghcr.io` auf dem Server.
+5. Image bauen mit `docker/production/Dockerfile`, `--build-arg COOLIFY_VERSION=4.7.12`, Plattform `linux/amd64` (Live-Maschine ist `x86_64`, vom Owner bestätigt). Push nach `ghcr.io/gnidreve/coolify:4.7.12-fcm.1`. Öffentlich empfohlen (der Code ist ohnehin Apache-2.0), sonst `docker login ghcr.io` auf dem Server.
 6. **Backup** der Coolify-DB vor dem Wechsel (Instanz-Backup bzw. `pg_dump` von `coolify-db`).
 7. Image-Wechsel über `/data/coolify/source/docker-compose.custom.yml`, das `upgrade.sh` und der Update-Lauf automatisch einbinden (`scripts/upgrade.sh` Zeilen 142–145, 382–384). Das Image-Feld in `docker-compose.prod.yml` hat `coollabsio/` fest im Pfad, darum reicht `REGISTRY_URL` nicht:
    ```yaml
@@ -365,6 +369,8 @@ vendor/bin/pint --dirty --format agent
 | R12 | Die Doku hängt hinterher (Gotify-Docs-PR ist noch offen) | mittel / niedrig | Docs-PR klein halten. Bei Konflikten mit Gotify/ntfy-Docs rebasen. |
 | R13 | FCM-Fakten in 2.4 sind veraltet oder ungenau | niedrig / mittel | vor Phase 2 gegen die offizielle Doku prüfen (`firebase.google.com/docs/cloud-messaging/send/v1-api`, Fehlercodes) |
 | R14 | Markenrecht beim Firebase-Logo | niedrig / niedrig | monochromes Icon wie bei den anderen Brand-Icons. Firebase-Brand-Guidelines kurz prüfen. |
+| R15 | Root-Disk der Live-Instanz zu 80 % voll. Das Docker-Cleanup greift ab 80 % (Server-Einstellung). Pull des Fork-Images plus altes Image kann eng werden. | mittel / mittel | vor Phase 5 Platz schaffen und prüfen (`df -h /`, `docker system df`). Altes offizielles Image erst nach erfolgreichem Wechsel entfernen, es ist der Rollback-Pfad. |
+| R16 | Private Nutzungszwecke des Owners landen im öffentlichen PR, in Commits oder im öffentlichen Fork | niedrig / mittel | Regel 4.5. Use Case im PR nur generisch beschreiben. |
 
 ---
 
@@ -392,7 +398,8 @@ Belege für PR, Discussion und eigene Kontrolle. Ablage zum Beispiel in einer pr
 - [ ] Backport-Tests grün (SQLite + Postgres)
 - [ ] Migration im Backport byte-identisch zu `feat/…`
 - [ ] Image für die richtige Architektur gebaut, Tag dokumentiert
-- [ ] Live-Instanz läuft stabil auf offiziellem v4.7.12
+- [x] Live-Instanz läuft auf offiziellem v4.7.12 (2026-12-18). Stabilität vor dem Wechsel noch bestätigen.
+- [ ] genug freier Platz auf der Root-Disk für das neue Image (R15)
 - [ ] Auto-Update deaktiviert
 - [ ] DB-Backup erstellt und Wiederherstellbarkeit grob geprüft (Datei vorhanden, Größe plausibel)
 - [ ] Rollback-Schritte (10) liegen griffbereit
@@ -448,12 +455,16 @@ Belege für PR, Discussion und eigene Kontrolle. Ablage zum Beispiel in einer pr
 
 ---
 
-## 11. Offene Fragen an den Owner (vor Phase 2 klären)
+## 11. Offene Fragen an den Owner
 
-1. **D1:** Reicht Topic + einzelner Token, oder brauchst du mehrere Tokens?
-2. **D3:** Write-only-Secret (empfohlen, weicht leicht vom Muster ab) oder exakt Gotify-Muster?
-3. **D6:** Ohne Token-Cache starten (empfohlen)?
-4. **Architektur** der Live-Maschine (amd64 / arm64)?
-5. **Git-Identität** für Commits (Name + E-Mail, die zu deinem GitHub-Account gehört)?
-6. **Client:** Mit welcher App, welchem Web-Client oder welchem Gerät testest du den Empfang (Phase 4.3)?
-7. **Account-Kriterien:** Erfüllt dein GitHub-Account die Anti-Slop-Schwellen (Profil, globale Merge-Quote ≥ 30 %)?
+Beantwortet am 2026-12-18:
+- D1 Topic **und** Token ✅
+- D3 Key write-only ✅
+- D6 kein Token-Cache ✅
+- CPU-Architektur der Live-Maschine: `x86_64`, also Image für `linux/amd64` bauen ✅
+- Commit-E-Mail ist auf dem GitHub-Account verifiziert ✅. Den Wert setzt der Agent erst in Phase 1, nach Rückfrage. Er gehört nicht in dieses Dokument.
+
+Noch offen:
+1. **Git-Identität** (Name + verifizierte E-Mail) in Phase 1 beim Owner erfragen.
+2. **Test-Client** für Phase 4.3: Welche App oder welcher Web-Client abonniert das Test-Topic bzw. liefert den Test-Token?
+3. **Account-Kriterien** des Anti-Slop-Bots selbst prüfen (Profil, globale Merge-Quote ≥ 30 %).

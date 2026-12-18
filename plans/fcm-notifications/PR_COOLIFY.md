@@ -25,7 +25,7 @@ REST-API + MCP; Secret write-only im UI (falls D3 so entschieden, mit einem Halb
 
 ## Why
 
-[[Owner, eigene Worte: dein Use Case, warum FCM statt Pushover/Gotify/Webhook-Relay, warum es für andere nützlich ist.]]
+[[Owner, eigene Worte: warum FCM statt Pushover/Gotify/Webhook-Relay und warum es für andere nützlich ist. Use Case generisch halten, keine eigenen Projekte nennen (PLAN.md 4.5).]]
 
 ## Issues
 

@@ -10,10 +10,10 @@
 
 1. **Who I am / context**
    - nutzt Coolify seit langem, eigene Live-Instanz
-   - eigene App bzw. eigenes FCM-Projekt, in dem Alerts landen sollen (konkreter Use Case: welche App, warum dort)
+   - Use Case **generisch** halten (PLAN.md 4.5): Alerts sollen in Apps landen, deren Firebase-Projekt man selbst kontrolliert. Keine eigenen Projekte nennen.
 
 2. **Problem**
-   - Pushover und Gotify brauchen eine separate App. Wer schon eine eigene App mit FCM hat, will Alerts dort sehen.
+   - Pushover und Gotify brauchen eine separate App. Viele Teams haben schon ein Firebase-Projekt (für eine eigene App oder Web Push) und wollen Alerts dort empfangen.
    - Webhook-Channel + eigener Relay-Dienst wäre der Umweg: zusätzlicher Service, zusätzliche Angriffsfläche
 
 3. **Proposal (kurz, technisch)**
