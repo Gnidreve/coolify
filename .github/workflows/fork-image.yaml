@@ -2,7 +2,7 @@ name: Fork image
 
 on:
   push:
-    branches: [live/v4.7.12-fcm]
+    branches: [live/v4.7.13-fcm]
   workflow_dispatch:
 
 permissions: {}
