@@ -26462,6 +26462,100 @@
                 ]
             }
         },
+        "\/token": {
+            "get": {
+                "tags": [
+                    "Token"
+                ],
+                "summary": "Current token",
+                "description": "Get the permissions of the API token that sends the request. Works with every permission, also for a token that is limited to some projects, environments, or resources.",
+                "operationId": "get-current-token",
+                "responses": {
+                    "200": {
+                        "description": "The API token of the request. The token itself is not returned.",
+                        "content": {
+                            "application\/json": {
+                                "schema": {
+                                    "required": [
+                                        "name",
+                                        "team_id",
+                                        "abilities",
+                                        "scopes",
+                                        "expires_at"
+                                    ],
+                                    "properties": {
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "team_id": {
+                                            "type": "integer"
+                                        },
+                                        "abilities": {
+                                            "description": "The permissions of the token. `root` includes all of them.",
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "read",
+                                                    "read:sensitive",
+                                                    "write",
+                                                    "write:sensitive",
+                                                    "deploy",
+                                                    "delete",
+                                                    "root"
+                                                ]
+                                            }
+                                        },
+                                        "scopes": {
+                                            "description": "The projects, environments, and resources that the token is limited to. Null when it covers the whole team.",
+                                            "type": [
+                                                "array",
+                                                "null"
+                                            ],
+                                            "items": {
+                                                "properties": {
+                                                    "scope": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "project",
+                                                            "environment",
+                                                            "resource"
+                                                        ]
+                                                    },
+                                                    "uuid": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        },
+                                        "expires_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date-time"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#\/components\/responses\/401"
+                    },
+                    "400": {
+                        "$ref": "#\/components\/responses\/400"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "\/applications\/{uuid}\/storages\/{storage_uuid}\/backups": {
             "put": {
                 "tags": [
@@ -31252,6 +31346,10 @@
         {
             "name": "Teams",
             "description": "Teams"
+        },
+        {
+            "name": "Token",
+            "description": "Token"
         },
         {
             "name": "Vulnerabilities",
